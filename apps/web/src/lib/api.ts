@@ -4,6 +4,7 @@ import type {
   BallsResponse,
   ChatMessageDto,
   LeaderboardResponse,
+  LiveScoresResponse,
   MatchesResponse,
   MatchSummaryDto,
   PredictionDto,
@@ -119,6 +120,10 @@ export const krikApi = {
 
   listMatches(): Promise<MatchesResponse> {
     return requestJson<MatchesResponse>('/api/matches');
+  },
+
+  getLiveScores(): Promise<LiveScoresResponse> {
+    return requestJson<LiveScoresResponse>('/api/live-scores');
   },
 
   getMatch(matchId: string): Promise<MatchDetailResponse> {

@@ -6,6 +6,7 @@ import { askRoutes } from './routes/ask.js';
 import { authRoutes } from './routes/auth.js';
 import { chatRoutes } from './routes/chat.js';
 import { healthRoutes } from './routes/health.js';
+import { liveScoresRoutes } from './routes/live-scores.js';
 import { matchesRoutes } from './routes/matches.js';
 import { predictionRoutes } from './routes/predictions.js';
 import { pushRoutes } from './routes/push.js';
@@ -28,6 +29,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   await app.register(healthRoutes);
   await app.register(authRoutes);
   await app.register(matchesRoutes);
+  await app.register(liveScoresRoutes);
   await app.register(predictionRoutes);
   await app.register(chatRoutes);
   await app.register(askRoutes);

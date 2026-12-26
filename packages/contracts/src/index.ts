@@ -6,3 +6,4 @@ export * from './chat.js';
 export * from './ask.js';
 export * from './simulate.js';
 export * from './ws.js';
+export * from './live-scores.js';

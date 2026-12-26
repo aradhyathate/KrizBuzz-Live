@@ -7,6 +7,7 @@ import { ArrowRight, MessageSquare, ShieldCheck, Target, Zap } from 'lucide-reac
 import Link from 'next/link';
 import { useRef } from 'react';
 import { EmptyState, ErrorState } from '@/components/common/StateViews';
+import { WorldLiveScoresSection } from '@/components/matches/WorldLiveScoresSection';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -269,6 +270,9 @@ export default function HomePage() {
           </div>
         )}
       </section>
+
+      {/* Real World Cricket Scores (Men & Women: Test, ODI, T20 via CricketData.org) */}
+      <WorldLiveScoresSection />
 
       {/* Asymmetric Daylight Bento Showcase */}
       <section aria-labelledby="features-heading" className="kb-bento-grid grid gap-4 md:grid-cols-12">

@@ -11,4 +11,7 @@ export const queryKeys = {
     chat: (matchId: string) => ['matches', matchId, 'chat'] as const,
     summaries: (matchId: string) => ['matches', matchId, 'summaries'] as const,
   },
+  liveScores: {
+    all: () => ['live-scores'] as const,
+  },
 } as const;

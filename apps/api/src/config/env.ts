@@ -22,6 +22,8 @@ const envSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional().default(''),
   VAPID_PRIVATE_KEY: z.string().optional().default(''),
   VAPID_SUBJECT: z.string().optional().default('mailto:dev@krikbuzz.local'),
+  CRICKET_DATA_API_KEY: z.string().optional().default(''),
+  CRICKET_DATA_CACHE_TTL_SEC: z.coerce.number().int().min(60).max(7200).default(900),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,0 +1,251 @@
+'use client';
+
+import type { LiveScoreCategory, LiveScoreFormat, LiveScoreMatchDto } from '@krikbuzz/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { Clock, Globe, MapPin } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { EmptyState, ErrorState } from '@/components/common/StateViews';
+import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { krikApi } from '@/lib/api';
+import { queryKeys } from '@/lib/query-keys';
+
+type FormatFilter = 'ALL' | LiveScoreFormat;
+type CategoryFilter = 'ALL' | LiveScoreCategory;
+
+function formatAge(iso: string | null): string | null {
+  if (!iso) return null;
+  const diffSec = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000));
+  if (diffSec < 60) return 'just now';
+  const min = Math.floor(diffSec / 60);
+  if (min < 60) return `${min}m ago`;
+  const hrs = Math.floor(min / 60);
+  return `${hrs}h ago`;
+}
+
+function formatBadgeTone(fmt: LiveScoreFormat): string {
+  if (fmt === 'TEST') return 'border-slate-300 bg-slate-100 text-slate-800';
+  if (fmt === 'ODI') return 'border-blue-200 bg-blue-50 text-primary';
+  if (fmt === 'T20') return 'border-amber-200 bg-amber-50 text-amber-800';
+  return 'border-slate-200 bg-slate-50 text-slate-600';
+}
+
+function LiveScoreCard({ match }: { match: LiveScoreMatchDto }) {
+  return (
+    <article className="is-card flex h-full flex-col justify-between gap-4 p-5 transition hover:border-primary/35 hover:shadow-lg">
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {match.isLive ? (
+              <Badge variant="danger" className="uppercase">
+                <span
+                  className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                  aria-hidden="true"
+                />
+                Live
+              </Badge>
+            ) : match.isEnded ? (
+              <Badge variant="outline" className="uppercase">
+                Result
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="uppercase">
+                Upcoming
+              </Badge>
+            )}
+            <span
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${formatBadgeTone(match.format)}`}
+            >
+              {match.format}
+            </span>
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600">
+              {match.category}
+            </span>
+          </div>
+        </div>
+
+        <h3 className="text-sm font-bold leading-snug text-sapphire sm:text-base">{match.name}</h3>
+
+        {match.scores.length > 0 ? (
+          <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3">
+            {match.scores.map((s, idx) => (
+              <div
+                key={`${match.id}-${idx}`}
+                className="flex items-baseline justify-between gap-2 text-xs"
+              >
+                <span className="truncate font-medium text-slate-600">{s.inning}</span>
+                <span className="shrink-0 font-mono text-sm font-extrabold text-sapphire tabular-nums">
+                  {s.runs}/{s.wickets}{' '}
+                  <span className="text-[11px] font-medium text-slate-400">({s.overs} ov)</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs text-slate-500">
+            {match.teams.length > 0 ? match.teams.join(' vs ') : 'Scores pending start of play'}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5 border-t border-slate-100 pt-3">
+        <p className="text-xs font-semibold text-primary">{match.status}</p>
+        <p className="flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">{match.venue}</span>
+        </p>
+      </div>
+    </article>
+  );
+}
+
+export function WorldLiveScoresSection() {
+  const [format, setFormat] = useState<FormatFilter>('ALL');
+  const [category, setCategory] = useState<CategoryFilter>('ALL');
+  const [liveOnly, setLiveOnly] = useState(false);
+
+  const query = useQuery({
+    queryKey: queryKeys.liveScores.all(),
+    queryFn: () => krikApi.getLiveScores(),
+    refetchInterval: 5 * 60_000, // Backend caches in Redis for 15 min
+    staleTime: 60_000,
+  });
+
+  const data = query.data;
+  const filteredMatches = useMemo(() => {
+    const list = data?.matches ?? [];
+    return list.filter((m) => {
+      if (format !== 'ALL' && m.format !== format) return false;
+      if (category !== 'ALL' && m.category !== category) return false;
+      if (liveOnly && !m.isLive) return false;
+      return true;
+    });
+  }, [data?.matches, format, category, liveOnly]);
+
+  const age = formatAge(data?.updatedAt ?? null);
+
+  return (
+    <section aria-labelledby="world-live-heading" className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-0.5">
+          <h2
+            id="world-live-heading"
+            className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-sapphire sm:text-xl"
+          >
+            <Globe className="h-5 w-5 text-primary" aria-hidden="true" />
+            World Live Cricket
+          </h2>
+          <p className="text-xs text-slate-500">
+            Real international &amp; domestic matches — Test, ODI, and T20 (Men &amp; Women)
+          </p>
+        </div>
+
+        {data?.enabled && age ? (
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5">
+              <Clock className="h-3 w-3" aria-hidden="true" />
+              Updated {age}
+              {data.stale ? ' (cached)' : ''}
+            </span>
+            {data.hitsUsedToday !== null && data.hitsLimit !== null ? (
+              <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 tabular-nums">
+                {data.hitsUsedToday}/{data.hitsLimit} hits
+              </span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* Format / Category Filters */}
+      {data?.enabled && data.matches.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            {(['ALL', 'TEST', 'ODI', 'T20'] as FormatFilter[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFormat(f)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                  format === f
+                    ? 'bg-primary text-white shadow-sm'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                }`}
+              >
+                {f === 'ALL' ? 'All Formats' : f}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            {(['ALL', 'MEN', 'WOMEN'] as CategoryFilter[]).map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
+                  category === c
+                    ? 'bg-sapphire text-white shadow-sm'
+                    : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
+                }`}
+              >
+                {c === 'ALL' ? 'All' : c === 'MEN' ? 'Men' : 'Women'}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setLiveOnly((prev) => !prev)}
+            aria-pressed={liveOnly}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+              liveOnly
+                ? 'border-red-200 bg-red-50 text-[#DC2626]'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${liveOnly ? 'kb-live-dot bg-[#DC2626]' : 'bg-slate-400'}`}
+              aria-hidden="true"
+            />
+            Live only
+          </button>
+        </div>
+      ) : null}
+
+      {data?.stale && data.error ? (
+        <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-medium text-amber-800">
+          Showing last cached scores from CricketData.org ({data.error}).
+        </p>
+      ) : null}
+
+      {query.isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+          <Skeleton className="h-44 rounded-2xl" />
+        </div>
+      ) : query.isError ? (
+        <ErrorState
+          message="Unable to load world live cricket scores right now."
+          onRetry={() => void query.refetch()}
+        />
+      ) : !data?.enabled ? (
+        <EmptyState
+          title="Connect CricketData.org for real live matches"
+          description="Set CRICKET_DATA_API_KEY on the API server (free 100 hits/day plan, Redis-cached) to display live international Test, ODI, and T20 matches for Men & Women alongside the demo simulator."
+        />
+      ) : filteredMatches.length === 0 ? (
+        <EmptyState
+          title="No matches match your filters"
+          description="Try clearing the format, category, or Live only filter to see all current international and domestic fixtures."
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {filteredMatches.map((match) => (
+            <LiveScoreCard key={match.id} match={match} />
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
