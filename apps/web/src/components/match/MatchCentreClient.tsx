@@ -34,9 +34,14 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
     queryFn: () => krikApi.getMatch(matchId),
   });
 
+  const recentSince = matchQuery.data?.match.currentSeq
+    ? Math.max(0, matchQuery.data.match.currentSeq - 60)
+    : 0;
+
   const ballsQuery = useQuery({
-    queryKey: queryKeys.matches.balls(matchId),
-    queryFn: () => krikApi.getBalls(matchId, 0, 100),
+    queryKey: [...queryKeys.matches.balls(matchId), recentSince],
+    queryFn: () => krikApi.getBalls(matchId, recentSince, 100),
+    enabled: Boolean(matchQuery.data),
   });
 
   const summariesQuery = useQuery({

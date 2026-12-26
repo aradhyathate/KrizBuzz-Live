@@ -42,19 +42,14 @@ export default function HomePage() {
         );
         gsap.fromTo(
           '.kb-bento-card',
-          { opacity: 0, y: 16 },
+          { opacity: 0.92, y: 12 },
           {
             opacity: 1,
             y: 0,
             duration: 0.4,
-            stagger: 0.07,
+            stagger: 0.06,
             ease: MOTION.ease.snap,
             clearProps: 'transform',
-            scrollTrigger: {
-              trigger: '.kb-bento-grid',
-              start: 'top 90%',
-              once: true,
-            },
           },
         );
       });

@@ -150,7 +150,7 @@ export function ScoreboardHero({
         {/* Left: Match Header, Score, Over Strip */}
         <div className="space-y-4 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <ConnectionBadge status={wsStatus} onReconnect={onReconnect} onDark />
               <span className="truncate font-semibold text-blue-100">{title}</span>
             </div>
