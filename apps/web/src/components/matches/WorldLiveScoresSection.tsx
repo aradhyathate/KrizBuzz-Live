@@ -103,6 +103,9 @@ export function WorldLiveScoresSection() {
   const [format, setFormat] = useState<FormatFilter>('ALL');
   const [category, setCategory] = useState<CategoryFilter>('ALL');
   const [liveOnly, setLiveOnly] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+
+  const PREVIEW_COUNT = 6;
 
   const query = useQuery({
     queryKey: queryKeys.liveScores.all(),
@@ -122,6 +125,8 @@ export function WorldLiveScoresSection() {
     });
   }, [data?.matches, format, category, liveOnly]);
 
+  const visibleMatches = expanded ? filteredMatches : filteredMatches.slice(0, PREVIEW_COUNT);
+  const hasMore = filteredMatches.length > PREVIEW_COUNT;
   const age = formatAge(data?.updatedAt ?? null);
 
   return (
@@ -240,10 +245,25 @@ export function WorldLiveScoresSection() {
           description="Try clearing the format, category, or Live only filter to see all current international and domestic fixtures."
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {filteredMatches.map((match) => (
-            <LiveScoreCard key={match.id} match={match} />
-          ))}
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {visibleMatches.map((match) => (
+              <LiveScoreCard key={match.id} match={match} />
+            ))}
+          </div>
+          {hasMore ? (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setExpanded((prev) => !prev)}
+                className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-sapphire shadow-sm transition hover:border-primary/40 hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {expanded
+                  ? 'Show top 6 matches'
+                  : `Show all ${filteredMatches.length} matches`}
+              </button>
+            </div>
+          ) : null}
         </div>
       )}
     </section>
