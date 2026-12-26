@@ -90,12 +90,12 @@ export default function BallTrajectory3D({
     keyLight.position.set(4, 8, 5);
     scene.add(keyLight);
 
-    // Stadium outfield oval & inner 30-yard ring
+    // Stadium outfield oval & inner 30-yard ring (Ivory & Sapphire broadcast palette)
     const outfieldGeo = new THREE.CircleGeometry(5.1, 48);
     const outfieldMat = new THREE.MeshBasicMaterial({
-      color: 0x0a1f1a,
+      color: 0x0c274c,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.9,
     });
     const outfield = new THREE.Mesh(outfieldGeo, outfieldMat);
     outfield.rotation.x = -Math.PI / 2;
@@ -103,7 +103,7 @@ export default function BallTrajectory3D({
 
     const ringGeo = new THREE.RingGeometry(4.95, 5.05, 48);
     const ringMat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
+      color: 0x60a5fa,
       transparent: true,
       opacity: 0.35,
     });
@@ -290,7 +290,7 @@ export default function BallTrajectory3D({
   return (
     <div
       ref={hostRef}
-      className={`relative h-full w-full overflow-hidden rounded-xl border border-border/60 bg-slate-950/80 ${className}`}
+      className={`relative h-full w-full overflow-hidden rounded-xl bg-[#081A33]/90 ${className}`}
       aria-label={eventCode ? `3D trajectory for ${eventCode}` : '3D cricket stadium visual'}
     />
   );

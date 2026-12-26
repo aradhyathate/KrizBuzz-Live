@@ -28,13 +28,13 @@ export function PushToggle({ matchId }: { matchId: string }) {
           </>
         ) : (
           <>
-            <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+            <BellOff className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
             Enable Wicket Alerts
           </>
         )}
       </Button>
       {push.error ? (
-        <span role="alert" className="text-xs text-amber-300">
+        <span role="alert" className="text-xs font-medium text-amber-700">
           {push.error}
         </span>
       ) : null}

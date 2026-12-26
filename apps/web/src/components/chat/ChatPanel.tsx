@@ -14,6 +14,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ApiClientError, krikApi } from '@/lib/api';
 import { queryKeys } from '@/lib/query-keys';
 
+function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || 'F';
+}
+
 export function ChatPanel({
   matchId,
   liveMessages,
@@ -67,22 +72,22 @@ export function ChatPanel({
   });
 
   return (
-    <Card className="flex h-[460px] flex-col border-border/80 bg-card/90">
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center justify-between text-base">
+    <Card className="flex h-[440px] flex-col">
+      <CardHeader className="border-b border-slate-100 pb-3.5">
+        <CardTitle className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-primary" aria-hidden="true" />
-            Fan Chat
+            Live Fan Chat
           </span>
-          <span className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-            AI Moderated
+          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            AI Mod · 5 / 10s
           </span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex min-h-0 flex-1 flex-col gap-3">
+      <CardContent className="flex min-h-0 flex-1 flex-col gap-3 pt-4">
         <div
           ref={listRef}
-          className="flex-1 space-y-2 overflow-y-auto pr-1"
+          className="flex-1 space-y-2.5 overflow-y-auto pr-1"
           aria-live="polite"
           aria-label="Live fan chat messages"
         >
@@ -103,20 +108,24 @@ export function ChatPanel({
             />
           ) : (
             mergedMessages.map((msg) => (
-              <div
-                key={msg.id}
-                className="rounded-lg border border-border/50 bg-background/50 px-3 py-2"
-              >
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-xs font-bold text-primary">{msg.userName}</span>
-                  <span className="text-[10px] text-muted-foreground tabular-nums">
-                    {new Date(msg.createdAt).toLocaleTimeString([], {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </span>
+              <div key={msg.id} className="flex items-start gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-bold text-primary">
+                  {initialsOf(msg.userName)}
+                </span>
+                <div className="min-w-0 flex-1 rounded-xl border border-slate-200/70 bg-slate-50 px-3 py-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-xs font-bold text-sapphire">{msg.userName}</span>
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+                      {new Date(msg.createdAt).toLocaleTimeString([], {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-700 sm:text-sm">
+                    {msg.text}
+                  </p>
                 </div>
-                <p className="mt-0.5 break-words text-sm text-foreground">{msg.text}</p>
               </div>
             ))
           )}
@@ -125,9 +134,9 @@ export function ChatPanel({
         {notice ? (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 px-2.5 py-1.5 text-xs text-red-200"
+            className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700"
           >
-            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-600" aria-hidden="true" />
             <span>{notice}</span>
           </div>
         ) : null}
@@ -152,6 +161,7 @@ export function ChatPanel({
             <Button
               type="submit"
               size="icon"
+              className="bg-sapphire hover:bg-sapphire-light"
               disabled={sendMutation.isPending || text.trim().length === 0}
               aria-label="Send message"
             >

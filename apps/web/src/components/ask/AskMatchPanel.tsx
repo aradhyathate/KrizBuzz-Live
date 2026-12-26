@@ -81,10 +81,10 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
   });
 
   return (
-    <Card className="border-border/80 bg-card/90">
-      <CardHeader className="pb-3">
+    <Card>
+      <CardHeader className="border-b border-slate-100 pb-3.5">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Bot className="h-4 w-4 text-primary" aria-hidden="true" />
             Ask the Match
           </CardTitle>
@@ -97,7 +97,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
                   voice.setSpeakEnabled(!voice.speakEnabled);
                 }}
                 aria-label={voice.speakEnabled ? 'Mute spoken answers' : 'Enable spoken answers'}
-                className="rounded-md p-1 text-muted-foreground transition hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {voice.speakEnabled ? (
                   <Volume2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
@@ -116,7 +116,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
           Ask by text or voice — powered strictly by verified match stats.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap gap-1.5">
           {QUICK_PROMPTS.map((prompt) => (
             <button
@@ -124,7 +124,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
               type="button"
               onClick={() => submitQuestion(prompt, false)}
               disabled={askMutation.isPending}
-              className="rounded-full border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-primary/40 hover:bg-blue-50 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
             >
               {prompt}
             </button>
@@ -149,7 +149,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
             <Button
               type="button"
               size="icon"
-              variant={voice.listening ? 'destructive' : 'secondary'}
+              variant={voice.listening ? 'destructive' : 'outline'}
               disabled={askMutation.isPending}
               onClick={() => (voice.listening ? voice.stopListening() : voice.startListening())}
               aria-label={voice.listening ? 'Stop voice input' : 'Ask with voice'}
@@ -158,7 +158,7 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
               {voice.listening ? (
                 <MicOff className="h-4 w-4 animate-pulse" aria-hidden="true" />
               ) : (
-                <Mic className="h-4 w-4" aria-hidden="true" />
+                <Mic className="h-4 w-4 text-primary" aria-hidden="true" />
               )}
             </Button>
           ) : null}
@@ -168,31 +168,31 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
         </form>
 
         {voice.listening ? (
-          <p role="status" className="text-xs font-medium text-primary">
+          <p role="status" className="text-xs font-semibold text-primary">
             Listening for your cricket question…
           </p>
         ) : null}
         {pendingVoice && askMutation.isPending ? (
-          <p role="status" className="text-xs text-muted-foreground">
+          <p role="status" className="text-xs text-slate-500">
             Checking stored match data…
           </p>
         ) : null}
         {errorMsg || voice.voiceError ? (
-          <p role="alert" className="text-xs text-red-300">
+          <p role="alert" className="text-xs font-medium text-red-600">
             {errorMsg ?? voice.voiceError}
           </p>
         ) : null}
 
         {turns.length > 0 ? (
-          <div className="max-h-[260px] space-y-2 overflow-y-auto pr-1">
+          <div className="max-h-[260px] space-y-2.5 overflow-y-auto pr-1">
             {turns.map((turn, idx) => (
               <div
                 key={idx}
-                className="rounded-lg border border-border/60 bg-background/50 p-3 text-xs"
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs"
               >
-                <p className="font-semibold text-foreground">{turn.question}</p>
-                <p className="mt-1.5 text-sm leading-snug text-muted-foreground">{turn.answer}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <p className="font-bold text-sapphire">{turn.question}</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{turn.answer}</p>
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
                   <Badge variant={turn.refused ? 'warning' : 'default'} className="text-[10px]">
                     {turn.refused ? 'Out of scope (refused)' : 'Verified from DB'}
                   </Badge>
@@ -205,13 +205,13 @@ export function AskMatchPanel({ matchId }: { matchId: string }) {
                     <button
                       type="button"
                       onClick={() => voice.speak(turn.answer)}
-                      className="text-[10px] font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="text-[11px] font-semibold text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Play audio
                     </button>
                   ) : null}
                   {typeof turn.sourceSeq === 'number' ? (
-                    <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                    <span className="font-mono text-[10px] text-slate-400 tabular-nums">
                       seq #{turn.sourceSeq}
                     </span>
                   ) : null}

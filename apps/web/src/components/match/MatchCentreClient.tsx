@@ -87,11 +87,12 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
 
   if (matchQuery.isLoading) {
     return (
-      <div className="container space-y-4 py-6">
+      <div className="container space-y-5 py-6">
         <Skeleton className="h-44 w-full rounded-2xl" />
-        <div className="grid gap-4 lg:grid-cols-12">
-          <Skeleton className="h-96 lg:col-span-7" />
-          <Skeleton className="h-96 lg:col-span-5" />
+        <div className="grid gap-5 lg:grid-cols-12">
+          <Skeleton className="h-96 rounded-2xl lg:col-span-5" />
+          <Skeleton className="h-96 rounded-2xl lg:col-span-3" />
+          <Skeleton className="h-96 rounded-2xl lg:col-span-4" />
         </div>
       </div>
     );
@@ -117,14 +118,18 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
   const activeOver = activeScorecard ? Math.floor(activeScorecard.legalBalls / 6) + 1 : 1;
 
   return (
-    <div className="container space-y-5 py-5">
+    <div className="container space-y-5 py-5 sm:py-6">
       {!offline.isOnline || socket.status === 'offline' ? (
         <OfflineScoreBanner cached={offline.cached} />
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {offline.isOnline ? 'Connected to live centre' : 'Showing cached snapshot'}
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+          <span
+            className={`h-2 w-2 rounded-full ${offline.isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}
+            aria-hidden="true"
+          />
+          {offline.isOnline ? 'Connected to live match centre' : 'Showing cached snapshot'}
         </span>
         <PushToggle matchId={matchId} />
       </div>
@@ -145,11 +150,11 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         onReconnect={socket.reconnectNow}
       />
 
-      {/* Mobile tab switcher */}
+      {/* Crisp floating mobile pill tab switcher */}
       <div
         role="tablist"
         aria-label="Match centre sections"
-        className="grid grid-cols-4 gap-1 rounded-xl border border-border/70 bg-muted/30 p-1 lg:hidden"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm lg:hidden"
       >
         {TABS.map((item) => {
           const active = tab === item.id;
@@ -160,10 +165,10 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className={`rounded-lg px-2 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={`rounded-lg px-2 py-2 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 active
-                  ? 'bg-primary text-primary-foreground shadow-sm'
-                  : 'text-muted-foreground hover:text-foreground'
+                  ? 'bg-primary text-white shadow-sm'
+                  : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'
               }`}
             >
               {item.label}
@@ -172,8 +177,8 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         })}
       </div>
 
-      {/* Responsive layout: single tabbed column on mobile, 3-zone broadcast grid on desktop */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      {/* 3-column daylight floating broadcast grid */}
+      <div className="grid items-start gap-5 lg:grid-cols-12">
         <div className={`space-y-5 lg:col-span-5 ${tab === 'feed' ? 'block' : 'hidden lg:block'}`}>
           <BallFeed
             balls={socket.balls}

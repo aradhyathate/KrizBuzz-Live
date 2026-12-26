@@ -4,24 +4,26 @@
 
 @layer base {
   :root {
-    --background: 222 47% 6%;
-    --foreground: 210 40% 98%;
-    --card: 222 44% 9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 158 64% 46%;
-    --primary-foreground: 222 47% 6%;
-    --secondary: 217 33% 16%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 14%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 38 92% 55%;
-    --accent-foreground: 222 47% 6%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 18%;
-    --input: 217 33% 18%;
-    --ring: 158 64% 46%;
-    --radius: 0.75rem;
+    --background: 220 33% 97%; /* #F4F6FA Porcelain daylight */
+    --foreground: 222 47% 11%; /* #0F172A Deep ink */
+    --card: 0 0% 100%; /* #FFFFFF Pure white */
+    --card-foreground: 222 47% 11%;
+    --primary: 220 85% 52%; /* #1D63ED Electric Cobalt */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 94%; /* #EEF2F7 Soft inset */
+    --secondary-foreground: 213 73% 16%; /* #0B2545 Royal Sapphire */
+    --muted: 214 32% 94%;
+    --muted-foreground: 215 16% 47%; /* #64748B Slate gray */
+    --accent: 32 95% 44%; /* #D97706 Saffron gold */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 72% 51%; /* #DC2626 Broadcast crimson */
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 90%; /* #E2E8F0 Crisp hairline */
+    --input: 214 32% 88%;
+    --ring: 220 85% 52%;
+    --radius: 0.875rem;
+    --sapphire: #0b2545;
+    --sapphire-2: #133b6b;
   }
 
   * {
@@ -33,5 +35,48 @@
     font-feature-settings:
       'rlig' 1,
       'calt' 1;
+  }
+}
+
+@layer components {
+  .is-card {
+    background-color: #ffffff;
+    border: 1px solid rgba(226, 232, 240, 0.9);
+    border-radius: 1rem;
+    box-shadow:
+      0 10px 30px -14px rgba(15, 23, 42, 0.08),
+      0 1px 3px rgba(15, 23, 42, 0.04);
+  }
+
+  .is-hero {
+    background:
+      radial-gradient(ellipse 65% 80% at 88% 12%, rgba(56, 189, 248, 0.16), transparent 60%),
+      radial-gradient(ellipse 50% 60% at 8% 100%, rgba(29, 99, 237, 0.25), transparent 55%),
+      linear-gradient(135deg, #091e3a 0%, #0e2f5a 55%, #123b70 100%);
+    border-radius: 1.25rem;
+    box-shadow: 0 22px 44px -18px rgba(11, 37, 69, 0.34);
+    color: #ffffff;
+  }
+}
+
+@keyframes kbLivePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.84);
+  }
+}
+
+.kb-live-dot {
+  animation: kbLivePulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kb-live-dot {
+    animation: none;
   }
 }

@@ -3,41 +3,17 @@
 import { useGSAP } from '@gsap/react';
 import { useQuery } from '@tanstack/react-query';
 import gsap from 'gsap';
-import { ArrowRight, Bot, MessageSquare, Radio, Target, Zap } from 'lucide-react';
+import { ArrowRight, MessageSquare, ShieldCheck, Target, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { EmptyState, ErrorState } from '@/components/common/StateViews';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { StadiumHeroScene } from '@/components/visual/StadiumHeroScene';
 import { krikApi } from '@/lib/api';
 import { ensureGsapRegistered, MOTION } from '@/lib/motion/gsap-registry';
 import { queryKeys } from '@/lib/query-keys';
-
-const HIGHLIGHTS = [
-  {
-    icon: Zap,
-    title: 'Sub-Second Fan-Out',
-    description: 'Native WebSockets over Redis Pub/Sub with zero-gap replay on reconnect.',
-  },
-  {
-    icon: Target,
-    title: 'Over Predictions',
-    description: 'Predict 0–5, 6–10, or 11+ runs every over with instant server-enforced scoring.',
-  },
-  {
-    icon: MessageSquare,
-    title: 'Moderated Fan Chat',
-    description: 'Live room chat protected by shared Redis rate limits and AI moderation.',
-  },
-  {
-    icon: Bot,
-    title: 'Grounded Match AI',
-    description: 'Async commentary, 3-highlight summaries, and zero-hallucination DB Q&A.',
-  },
-];
 
 export default function HomePage() {
   const pageRef = useRef<HTMLDivElement | null>(null);
@@ -54,19 +30,19 @@ export default function HomePage() {
       mm.add(MOTION.media.anyMotion, () => {
         gsap.fromTo(
           '.kb-hero-item',
-          { opacity: 0, y: 16 },
+          { opacity: 0, y: 14 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.45,
-            stagger: 0.08,
+            duration: 0.42,
+            stagger: 0.07,
             ease: MOTION.ease.snap,
             clearProps: 'transform',
           },
         );
         gsap.fromTo(
-          '.kb-feature-card',
-          { opacity: 0, y: 18 },
+          '.kb-bento-card',
+          { opacity: 0, y: 16 },
           {
             opacity: 1,
             y: 0,
@@ -75,7 +51,7 @@ export default function HomePage() {
             ease: MOTION.ease.snap,
             clearProps: 'transform',
             scrollTrigger: {
-              trigger: '.kb-features-grid',
+              trigger: '.kb-bento-grid',
               start: 'top 90%',
               once: true,
             },
@@ -91,60 +67,143 @@ export default function HomePage() {
   const featured = matches[0];
 
   return (
-    <div ref={pageRef} className="container space-y-10 py-8 sm:py-12">
-      <section className="relative overflow-hidden rounded-3xl border border-border/80 bg-gradient-to-br from-slate-900 via-card to-slate-950 p-6 shadow-2xl sm:p-10">
-        <div
-          className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-primary/15 blur-3xl"
+    <div ref={pageRef} className="container space-y-8 py-6 sm:space-y-10 sm:py-10">
+      {/* Royal India Sapphire Flagship Hero */}
+      <section className="is-hero relative overflow-hidden p-6 sm:p-10 lg:p-12">
+        <svg
+          className="pointer-events-none absolute right-0 top-0 h-full w-3/5 opacity-[0.13]"
+          viewBox="0 0 600 420"
+          preserveAspectRatio="xMidYMid slice"
           aria-hidden="true"
-        />
-        <div className="relative grid items-center gap-6 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-7">
-            <div className="kb-hero-item">
-              <Badge variant="default" className="uppercase tracking-wider">
-                <Radio className="h-3 w-3" aria-hidden="true" />
-                Live Broadcast Experience
-              </Badge>
+        >
+          <ellipse cx="380" cy="230" rx="280" ry="180" fill="none" stroke="white" strokeWidth="1.2" />
+          <ellipse
+            cx="380"
+            cy="230"
+            rx="145"
+            ry="90"
+            fill="none"
+            stroke="white"
+            strokeDasharray="5 6"
+            strokeWidth="1"
+          />
+          <path d="M 180 280 Q 340 50 530 210" fill="none" stroke="#FCD34D" strokeWidth="2.4" />
+          <circle cx="530" cy="210" r="6" fill="#FCD34D" />
+        </svg>
+
+        <div className="relative grid items-center gap-8 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-7">
+            <div className="kb-hero-item inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100">
+              <span className="kb-live-dot h-2 w-2 rounded-full bg-red-400" aria-hidden="true" />
+              {featured
+                ? `${featured.title} · ${featured.status.replace('_', ' ')}`
+                : 'Live Cricket Broadcast Centre'}
             </div>
-            <h1 className="kb-hero-item text-3xl font-black tracking-tight text-foreground sm:text-5xl">
-              Every ball, every run, <span className="text-primary">live in under a second.</span>
+
+            <h1 className="kb-hero-item font-score text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-white sm:text-6xl">
+              Every ball, live in{' '}
+              <span className="text-amber-300">under a second.</span>
             </h1>
-            <p className="kb-hero-item text-sm text-muted-foreground sm:text-base">
-              Built for mobile-first cricket fans with sequence-safe replay, over predictions, AI
-              commentary, moderated chat, and verified match Q&amp;A.
+
+            <p className="kb-hero-item max-w-xl text-sm leading-relaxed text-blue-100/85 sm:text-base">
+              Built for mobile-first cricket fans with sequence-safe WebSocket replay, over
+              predictions, async AI commentary, moderated chat, and SQL-grounded match Q&amp;A.
             </p>
+
             <div className="kb-hero-item flex flex-wrap gap-3 pt-1">
-              <Button asChild size="lg">
+              <Button
+                asChild
+                size="lg"
+                className="bg-white font-bold text-sapphire shadow-lg hover:bg-blue-50"
+              >
                 <Link href="/matches/demo">
                   Open Live Match Centre
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
-              <Button asChild variant="outline" size="lg">
+              <Button
+                asChild
+                size="lg"
+                variant="outline"
+                className="border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/20 hover:text-white"
+              >
                 <Link href="/login">Sign in to Predict &amp; Chat</Link>
               </Button>
             </div>
           </div>
-          <div className="kb-hero-item h-[180px] w-full sm:h-[220px] lg:col-span-5">
-            <StadiumHeroScene
-              seq={featured?.currentSeq ?? 0}
-              eventCode={featured?.status === 'LIVE' ? '4' : null}
-            />
+
+          {/* Crisp Floating Score Card + Live 3D Trajectory */}
+          <div className="kb-hero-item space-y-3 lg:col-span-5">
+            <div className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 font-bold uppercase tracking-wide text-[#DC2626]">
+                  <span className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]" aria-hidden="true" />
+                  {featured?.status.replace('_', ' ') ?? 'Ready'}
+                </span>
+                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                  SEQ #{featured?.currentSeq ?? 0}
+                </span>
+              </div>
+
+              {featured ? (
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sapphire text-xs font-extrabold text-white">
+                      {featured.scorecard?.battingTeam ?? featured.shortA}
+                    </span>
+                    <div>
+                      <p className="text-xs font-medium text-slate-500">
+                        {featured.shortA} vs {featured.shortB}
+                      </p>
+                      <p className="font-score text-4xl font-extrabold leading-none text-sapphire tabular-nums">
+                        {featured.scorecard
+                          ? `${featured.scorecard.runs}/${featured.scorecard.wickets}`
+                          : '0/0'}
+                        <span className="ml-2 font-mono text-sm font-medium text-slate-400">
+                          ({featured.scorecard?.overs ?? '0.0'} ov)
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      CRR
+                    </p>
+                    <p className="font-mono text-base font-bold text-primary tabular-nums">
+                      {featured.scorecard ? featured.scorecard.runRate.toFixed(2) : '0.00'}
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-4 text-sm text-slate-500">
+                  Connecting to live fixture feed…
+                </p>
+              )}
+
+              <div className="mt-4 h-[112px] w-full overflow-hidden rounded-xl border border-slate-100 bg-sapphire-deep">
+                <StadiumHeroScene
+                  seq={featured?.currentSeq ?? 0}
+                  eventCode={featured?.status === 'LIVE' ? '4' : null}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
+      {/* Live Fixtures */}
       <section aria-labelledby="live-matches-heading" className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="live-matches-heading" className="text-xl font-bold tracking-tight">
-            Matches
+          <h2 id="live-matches-heading" className="text-lg font-extrabold tracking-tight text-sapphire sm:text-xl">
+            Live Fixtures
           </h2>
-          <span className="text-xs text-muted-foreground">Auto-refreshed from API</span>
+          <span className="font-mono text-xs text-slate-400">Auto-refreshed every 10s</span>
         </div>
 
         {matchesQuery.isLoading ? (
           <div className="grid gap-4 md:grid-cols-2">
-            <Skeleton className="h-40 rounded-2xl" />
-            <Skeleton className="h-40 rounded-2xl" />
+            <Skeleton className="h-36 rounded-2xl" />
+            <Skeleton className="h-36 rounded-2xl" />
           </div>
         ) : matchesQuery.isError ? (
           <ErrorState
@@ -157,83 +216,135 @@ export default function HomePage() {
             description="Seed the demo match on the API server to begin streaming deliveries."
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4">
             {matches.map((match) => (
               <Link
                 key={match.id}
                 href={`/matches/${encodeURIComponent(match.id)}`}
                 className="group block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <Card className="h-full border-border/80 bg-card/90 transition hover:border-primary/60">
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center justify-between gap-2">
+                <div className="is-card flex flex-col justify-between gap-4 p-5 transition-all hover:border-primary/40 hover:shadow-lg sm:flex-row sm:items-center sm:p-6">
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Badge
-                        variant={match.status === 'LIVE' ? 'default' : 'secondary'}
+                        variant={match.status === 'LIVE' ? 'danger' : 'secondary'}
                         className="uppercase"
                       >
+                        {match.status === 'LIVE' ? (
+                          <span className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]" aria-hidden="true" />
+                        ) : null}
                         {match.status.replace('_', ' ')}
                       </Badge>
-                      <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                        seq #{match.currentSeq}
-                      </span>
+                      <span className="text-xs font-medium text-slate-500">{match.venue}</span>
                     </div>
-                    <CardTitle className="pt-1 text-lg group-hover:text-primary">
+                    <h3 className="text-lg font-bold text-sapphire transition-colors group-hover:text-primary">
                       {match.title}
-                    </CardTitle>
-                    <CardDescription>{match.venue}</CardDescription>
-                  </CardHeader>
-                  <CardContent className="flex items-end justify-between gap-4">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    </h3>
+                    <p className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      Cycle {match.currentCycle} · seq #{match.currentSeq}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-6 sm:justify-end">
+                    <div className="sm:text-right">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                         {match.scorecard?.battingTeam ?? match.shortA}
                       </p>
-                      <p className="text-3xl font-black text-foreground tabular-nums">
+                      <p className="font-score text-4xl font-extrabold leading-none text-sapphire tabular-nums">
                         {match.scorecard
                           ? `${match.scorecard.runs}/${match.scorecard.wickets}`
                           : '0/0'}
-                        <span className="ml-2 text-sm font-medium text-muted-foreground">
-                          ({match.scorecard?.overs ?? '0.0'} ov)
-                        </span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
+                        Overs {match.scorecard?.overs ?? '0.0'} · CRR{' '}
+                        {match.scorecard ? match.scorecard.runRate.toFixed(2) : '0.00'}
                       </p>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-blue-50 px-4 py-2.5 text-xs font-bold text-primary transition group-hover:bg-primary group-hover:text-white">
                       Watch live
                       <ArrowRight
                         className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
                         aria-hidden="true"
                       />
                     </span>
-                  </CardContent>
-                </Card>
+                  </div>
+                </div>
               </Link>
             ))}
           </div>
         )}
       </section>
 
-      <section
-        aria-labelledby="features-heading"
-        className="kb-features-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
-      >
+      {/* Asymmetric Daylight Bento Showcase */}
+      <section aria-labelledby="features-heading" className="kb-bento-grid grid gap-4 md:grid-cols-12">
         <h2 id="features-heading" className="sr-only">
           Platform capabilities
         </h2>
-        {HIGHLIGHTS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Card key={item.title} className="kb-feature-card border-border/70 bg-card/70">
-              <CardHeader className="pb-2">
-                <span className="mb-2 flex h-9 w-9 items-center justify-center rounded-lg bg-primary/15 text-primary">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-                <CardTitle className="text-base">{item.title}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-xs leading-relaxed text-muted-foreground">{item.description}</p>
-              </CardContent>
-            </Card>
-          );
-        })}
+
+        <div className="kb-bento-card is-card flex flex-col justify-between gap-5 p-6 md:col-span-7">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-primary">
+              <Target className="h-3.5 w-3.5" aria-hidden="true" />
+              Over Predictions
+            </span>
+            <h3 className="text-xl font-extrabold text-sapphire">
+              Lock your read before every over begins
+            </h3>
+            <p className="text-sm text-slate-500">
+              Predict the exact runs bucket server-side with atomic locking at ball one. Exact hits
+              score 10 points, adjacent buckets score 3 points.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-3 text-center text-sm font-bold">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 py-3 text-slate-700">
+              0–5 runs
+            </div>
+            <div className="rounded-xl border border-primary bg-primary py-3 text-white shadow-sm">
+              6–10 runs
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50 py-3 text-slate-700">
+              11+ runs
+            </div>
+          </div>
+        </div>
+
+        <div className="kb-bento-card is-card space-y-3 p-6 md:col-span-5">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            Grounded Match AI
+          </span>
+          <h3 className="text-xl font-extrabold text-sapphire">Zero hallucinated stats</h3>
+          <p className="text-sm text-slate-500">
+            Intent-only LLM classification executes allowlisted PostgreSQL queries and refuses
+            questions outside stored live match data.
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Badge variant="default">Text + Voice Ask</Badge>
+            <Badge variant="warning">3-Highlight Summary</Badge>
+          </div>
+        </div>
+
+        <div className="kb-bento-card is-card space-y-2 p-6 md:col-span-6">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sapphire">
+            <Zap className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+            Sub-Second Fan-Out &amp; Replay
+          </span>
+          <p className="text-sm leading-relaxed text-slate-500">
+            Native WebSockets over Redis Pub/Sub keep every client synced under a second.
+            Reconnecting fans catch every missed delivery strictly in order by sequence number.
+          </p>
+        </div>
+
+        <div className="kb-bento-card is-card space-y-2 p-6 md:col-span-6">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sapphire">
+            <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            Moderated Fan Chat &amp; PWA
+          </span>
+          <p className="text-sm leading-relaxed text-slate-500">
+            Real-time match rooms protected by shared Redis rate limits (5 msgs / 10s) and AI
+            moderation, plus wicket Web Push alerts and an offline cached scorecard.
+          </p>
+        </div>
       </section>
     </div>
   );

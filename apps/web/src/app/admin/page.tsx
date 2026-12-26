@@ -72,9 +72,11 @@ export default function AdminPage() {
   if (!user || user.role !== 'admin') {
     return (
       <div className="container flex min-h-[60vh] items-center justify-center py-10">
-        <Card className="w-full max-w-md border-destructive/40 bg-card/90 text-center">
+        <Card className="w-full max-w-md border-red-200 text-center">
           <CardHeader>
-            <ShieldAlert className="mx-auto mb-2 h-8 w-8 text-red-400" aria-hidden="true" />
+            <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-red-50">
+              <ShieldAlert className="h-6 w-6 text-red-600" aria-hidden="true" />
+            </div>
             <CardTitle>Admin access required</CardTitle>
             <CardDescription>
               The match simulator controls are strictly protected by server-side admin role checks.
@@ -97,13 +99,16 @@ export default function AdminPage() {
     <div className="container max-w-3xl space-y-6 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold">
+          <p className="text-xs font-bold uppercase tracking-wider text-primary">
+            Admin Only · Role Enforced
+          </p>
+          <h1 className="mt-0.5 flex items-center gap-2 text-2xl font-extrabold text-sapphire">
             <ShieldCheck className="h-6 w-6 text-primary" aria-hidden="true" />
             Admin Simulator Controls
           </h1>
-          <p className="text-sm text-muted-foreground">
-            Control match <code className="font-mono text-primary">{matchId}</code> live through{' '}
-            <code className="font-mono">POST /api/matches/{matchId}/simulate</code>.
+          <p className="mt-1 text-sm text-slate-500">
+            Control match <code className="font-mono font-semibold text-sapphire">{matchId}</code>{' '}
+            via <code className="font-mono text-xs">POST /api/matches/{matchId}/simulate</code>.
           </p>
         </div>
         <Button asChild variant="outline" size="sm">
@@ -117,12 +122,10 @@ export default function AdminPage() {
           onRetry={() => void matchQuery.refetch()}
         />
       ) : (
-        <Card className="border-border/80 bg-card/90">
-          <CardHeader className="pb-3">
+        <Card>
+          <CardHeader className="border-b border-slate-100 pb-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="text-lg">
-                {matchQuery.data?.match.title ?? 'Loading…'}
-              </CardTitle>
+              <CardTitle>{matchQuery.data?.match.title ?? 'Loading…'}</CardTitle>
               <div className="flex gap-2">
                 <Badge variant="default" className="uppercase">
                   {matchQuery.data?.match.status ?? '—'}
@@ -132,14 +135,14 @@ export default function AdminPage() {
                 </Badge>
               </div>
             </div>
-            <CardDescription className="tabular-nums">
+            <CardDescription className="font-mono tabular-nums">
               {matchQuery.data?.match.scorecard
                 ? `${matchQuery.data.match.scorecard.battingTeam} ${matchQuery.data.match.scorecard.runs}/${matchQuery.data.match.scorecard.wickets} (${matchQuery.data.match.scorecard.overs} ov)`
                 : 'No active innings data yet.'}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <CardContent className="space-y-5 pt-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               <Button
                 type="button"
                 disabled={simMutation.isPending}
@@ -194,8 +197,8 @@ export default function AdminPage() {
               </Button>
             </div>
 
-            <div className="space-y-2 border-t border-border/60 pt-4">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="space-y-2.5 border-t border-slate-100 pt-4">
+              <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 Trigger Specific Delivery
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -217,7 +220,7 @@ export default function AdminPage() {
             {statusNote ? (
               <p
                 role="status"
-                className="rounded-md border border-border/70 bg-muted/40 px-3 py-2 text-xs text-foreground"
+                className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-xs text-slate-700"
               >
                 {statusNote}
               </p>

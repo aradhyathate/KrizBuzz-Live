@@ -1,12 +1,11 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { Lock } from 'lucide-react';
+import { Lock, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useAuth } from '@/components/providers/AuthProvider';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ApiClientError, krikApi } from '@/lib/api';
 
@@ -34,31 +33,60 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="container flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-10">
-      <Card className="w-full max-w-md border-border/80 bg-card/95 shadow-2xl">
-        <CardHeader>
-          <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Lock className="h-5 w-5" aria-hidden="true" />
+    <div className="container flex min-h-[calc(100vh-4rem)] items-center justify-center py-8 sm:py-12">
+      <div className="is-card grid w-full max-w-4xl overflow-hidden md:grid-cols-12">
+        {/* Left Royal Sapphire panel */}
+        <div className="is-hero flex flex-col justify-between gap-8 rounded-none p-7 sm:p-9 md:col-span-5">
+          <div className="space-y-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-blue-100">
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              Match-Night Access
+            </span>
+            <h1 className="font-score text-4xl font-extrabold uppercase leading-none text-white sm:text-5xl">
+              Predict overs. Climb the board.
+            </h1>
+            <p className="text-xs leading-relaxed text-blue-100/85 sm:text-sm">
+              Sign in to lock next-over predictions, appear on the live leaderboard, and join the
+              AI-moderated fan room.
+            </p>
           </div>
-          <CardTitle className="text-2xl">
-            {mode === 'login' ? 'Sign in to Krikbuzz Live' : 'Create your fan account'}
-          </CardTitle>
-          <CardDescription>
-            {mode === 'login'
-              ? 'Log in to predict overs, climb the leaderboard, and join fan chat.'
-              : 'Public signups receive the fan role automatically.'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-1 rounded-lg border border-border/70 bg-muted/30 p-1">
+
+          <div className="rounded-xl border border-white/15 bg-white/10 p-4 text-xs text-blue-100">
+            <div className="flex items-center gap-1.5 font-semibold text-white">
+              <ShieldCheck className="h-4 w-4 text-emerald-300" aria-hidden="true" />
+              Server-enforced security
+            </div>
+            <p className="mt-1 leading-relaxed text-blue-100/80">
+              Argon2id password hashing, Bearer JWT auth, and public signup strictly limited to the{' '}
+              <strong className="text-white">fan</strong> role.
+            </p>
+          </div>
+        </div>
+
+        {/* Right Daylight Auth Form */}
+        <div className="space-y-5 bg-white p-7 sm:p-9 md:col-span-7">
+          <div>
+            <h2 className="text-2xl font-extrabold tracking-tight text-sapphire">
+              {mode === 'login' ? 'Sign in to Krikbuzz Live' : 'Create your fan account'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === 'login'
+                ? 'Welcome back — jump straight into the live match centre.'
+                : 'Takes under 15 seconds. Instant access to predictions & chat.'}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-slate-200 bg-slate-100 p-1">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setErrorMsg(null);
               }}
-              className={`rounded-md py-1.5 text-xs font-semibold transition ${
-                mode === 'login' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                mode === 'login'
+                  ? 'bg-white text-sapphire shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Sign in
@@ -69,8 +97,10 @@ export default function LoginPage() {
                 setMode('signup');
                 setErrorMsg(null);
               }}
-              className={`rounded-md py-1.5 text-xs font-semibold transition ${
-                mode === 'signup' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
+              className={`rounded-lg py-2 text-xs font-bold transition ${
+                mode === 'signup'
+                  ? 'bg-white text-sapphire shadow-sm'
+                  : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               Create account
@@ -78,7 +108,7 @@ export default function LoginPage() {
           </div>
 
           <form
-            className="space-y-3"
+            className="space-y-3.5"
             onSubmit={(e) => {
               e.preventDefault();
               setErrorMsg(null);
@@ -87,7 +117,7 @@ export default function LoginPage() {
           >
             {mode === 'signup' ? (
               <div className="space-y-1.5">
-                <label htmlFor="name" className="text-xs font-medium text-muted-foreground">
+                <label htmlFor="name" className="text-xs font-semibold text-slate-700">
                   Display name
                 </label>
                 <Input
@@ -103,7 +133,7 @@ export default function LoginPage() {
             ) : null}
 
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-medium text-muted-foreground">
+              <label htmlFor="email" className="text-xs font-semibold text-slate-700">
                 Email
               </label>
               <Input
@@ -118,7 +148,7 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-xs font-medium text-muted-foreground">
+              <label htmlFor="password" className="text-xs font-semibold text-slate-700">
                 Password
               </label>
               <Input
@@ -136,13 +166,13 @@ export default function LoginPage() {
             {errorMsg ? (
               <p
                 role="alert"
-                className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-red-200"
+                className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
               >
                 {errorMsg}
               </p>
             ) : null}
 
-            <Button type="submit" className="w-full" disabled={authMutation.isPending}>
+            <Button type="submit" size="lg" className="w-full" disabled={authMutation.isPending}>
               {authMutation.isPending
                 ? 'Please wait…'
                 : mode === 'login'
@@ -150,8 +180,8 @@ export default function LoginPage() {
                   : 'Create fan account'}
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   );
 }

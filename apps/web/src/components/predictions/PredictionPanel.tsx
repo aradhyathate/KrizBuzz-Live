@@ -18,7 +18,7 @@ import { ensureGsapRegistered, MOTION } from '@/lib/motion/gsap-registry';
 import { queryKeys } from '@/lib/query-keys';
 
 const BUCKETS: Array<{ value: PredictionBucket; label: string; hint: string }> = [
-  { value: '0-5', label: '0–5', hint: 'Tight over' },
+  { value: '0-5', label: '0–5', hint: 'Tight' },
   { value: '6-10', label: '6–10', hint: 'Balanced' },
   { value: '11+', label: '11+', hint: 'Big over' },
 ];
@@ -52,7 +52,7 @@ export function PredictionPanel({
       mm.add(MOTION.media.anyMotion, () => {
         gsap.fromTo(
           '.kb-pred-feedback',
-          { opacity: 0, y: 6, scale: 0.98 },
+          { opacity: 0, y: 5, scale: 0.98 },
           { opacity: 1, y: 0, scale: 1, duration: MOTION.dur.micro, ease: MOTION.ease.snap },
         );
       });
@@ -87,7 +87,7 @@ export function PredictionPanel({
     onSuccess: (res) => {
       setFeedback({
         kind: 'ok',
-        text: `Locked in "${res.prediction.bucket}" for innings ${res.prediction.innings}, over ${res.prediction.over}.`,
+        text: `Locked "${res.prediction.bucket}" for inn ${res.prediction.innings}, over ${res.prediction.over}.`,
       });
       void queryClient.invalidateQueries({ queryKey: queryKeys.matches.myPredictions(matchId) });
     },
@@ -99,27 +99,27 @@ export function PredictionPanel({
   });
 
   return (
-    <Card ref={cardRef} className="border-border/80 bg-card/90">
+    <Card ref={cardRef}>
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2 text-base">
+          <CardTitle className="flex items-center gap-2">
             <Target className="h-4 w-4 text-primary" aria-hidden="true" />
-            Predict Next Over
+            Predict Over
           </CardTitle>
-          <Badge variant="outline" className="text-[10px]">
-            10 exact · 3 close
+          <Badge variant="outline" className="font-mono text-[10px]">
+            10 / 3 pts
           </Badge>
         </div>
         <CardDescription>
-          Pick runs for an upcoming over before ball 1. Locked automatically when the over starts.
+          Pick runs before ball 1. Locked automatically when the over starts.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!user ? (
-          <div className="rounded-lg border border-border/80 bg-muted/30 p-4 text-center">
-            <Lock className="mx-auto mb-2 h-5 w-5 text-muted-foreground" aria-hidden="true" />
-            <p className="text-sm font-medium text-foreground">Sign in to make predictions</p>
-            <p className="mt-1 text-xs text-muted-foreground">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center">
+            <Lock className="mx-auto mb-2 h-5 w-5 text-slate-400" aria-hidden="true" />
+            <p className="text-sm font-bold text-sapphire">Sign in to make predictions</p>
+            <p className="mt-1 text-xs text-slate-500">
               Compete on the live match leaderboard every over.
             </p>
             <Button asChild size="sm" className="mt-3">
@@ -135,28 +135,28 @@ export function PredictionPanel({
               submitMutation.mutate();
             }}
           >
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-background/50 px-3 py-2 text-xs">
-              <span className="text-muted-foreground">Innings {currentInnings} Target Over</span>
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <span className="font-medium text-slate-500">Inn {currentInnings} Over</span>
               <div className="flex items-center gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 px-2"
+                  className="h-7 w-7 rounded-lg p-0"
                   disabled={selectedOver <= nextOpenOver}
                   onClick={() => setSelectedOver((o) => Math.max(nextOpenOver, o - 1))}
                   aria-label="Previous over"
                 >
                   -
                 </Button>
-                <span className="min-w-[52px] text-center font-mono text-sm font-bold text-foreground tabular-nums">
+                <span className="min-w-[46px] text-center font-mono text-sm font-bold text-sapphire tabular-nums">
                   Ov {selectedOver}
                 </span>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-7 px-2"
+                  className="h-7 w-7 rounded-lg p-0"
                   disabled={selectedOver >= oversPerInnings}
                   onClick={() => setSelectedOver((o) => Math.min(oversPerInnings, o + 1))}
                   aria-label="Next over"
@@ -176,16 +176,20 @@ export function PredictionPanel({
                     role="radio"
                     aria-checked={active}
                     onClick={() => setBucket(opt.value)}
-                    className={`rounded-lg border px-2 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    className={`rounded-xl border px-2 py-3 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       active
-                        ? 'border-primary bg-primary/15 text-primary shadow-sm'
-                        : 'border-border/70 bg-background/40 text-foreground hover:border-border'
+                        ? 'border-primary bg-primary text-white shadow-sm'
+                        : 'border-slate-200 bg-white text-sapphire hover:border-primary/40 hover:bg-blue-50/40'
                     }`}
                   >
-                    <div className="font-mono text-base font-extrabold tabular-nums">
+                    <div className="font-mono text-sm font-extrabold tabular-nums">
                       {opt.label}
                     </div>
-                    <div className="mt-0.5 text-[10px] text-muted-foreground">{opt.hint}</div>
+                    <div
+                      className={`mt-0.5 text-[10px] font-medium ${active ? 'text-blue-100' : 'text-slate-400'}`}
+                    >
+                      {opt.hint}
+                    </div>
                   </button>
                 );
               })}
@@ -194,10 +198,10 @@ export function PredictionPanel({
             {feedback ? (
               <p
                 role={feedback.kind === 'err' ? 'alert' : 'status'}
-                className={`kb-pred-feedback rounded-md px-3 py-2 text-xs ${
+                className={`kb-pred-feedback rounded-xl border px-3 py-2 text-xs font-medium ${
                   feedback.kind === 'err'
-                    ? 'border border-destructive/40 bg-destructive/10 text-red-200'
-                    : 'border border-primary/40 bg-primary/10 text-primary'
+                    ? 'border-red-200 bg-red-50 text-red-700'
+                    : 'border-emerald-200 bg-emerald-50 text-emerald-800'
                 }`}
               >
                 {feedback.text}
@@ -211,12 +215,12 @@ export function PredictionPanel({
         )}
 
         {user ? (
-          <div className="space-y-2 border-t border-border/60 pt-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="space-y-2 border-t border-slate-100 pt-3">
+            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Your Predictions
             </h4>
             {myPredictionsQuery.isLoading ? (
-              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-14 w-full" />
             ) : myPredictionsQuery.isError ? (
               <ErrorState
                 message="Could not load your predictions."
@@ -232,11 +236,11 @@ export function PredictionPanel({
                 {myPredictionsQuery.data!.predictions.map((p) => (
                   <div
                     key={p.id}
-                    className="flex items-center justify-between rounded-md border border-border/60 bg-background/40 px-3 py-2 text-xs"
+                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2 text-xs"
                   >
-                    <span className="font-medium text-foreground tabular-nums">
+                    <span className="font-medium text-slate-700 tabular-nums">
                       Inn {p.innings} · Ov {p.over} —{' '}
-                      <strong className="font-mono text-primary">{p.bucket}</strong>
+                      <strong className="font-mono text-sapphire">{p.bucket}</strong>
                     </span>
                     <Badge
                       variant={

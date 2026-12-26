@@ -7,7 +7,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Sparkles } from 'lucide-react';
 import { useRef } from 'react';
 import { EmptyState } from '@/components/common/StateViews';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import type { LiveSummaryEvent } from '@/hooks/useMatchSocket';
 import {
   ensureGsapRegistered,
@@ -16,13 +16,13 @@ import {
 } from '@/lib/motion/gsap-registry';
 
 function ballBadgeClass(code: string): string {
-  if (code === 'W') return 'bg-red-500/20 text-red-200 border-red-500/40';
-  if (code === '6') return 'bg-amber-400/20 text-amber-200 border-amber-400/40';
-  if (code === '4') return 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40';
+  if (code === 'W') return 'bg-[#DC2626] text-white border-[#DC2626]';
+  if (code === '6') return 'bg-[#D97706] text-white border-[#D97706]';
+  if (code === '4') return 'bg-[#16A34A] text-white border-[#16A34A]';
   if (code.includes('Wd') || code.includes('Nb')) {
-    return 'bg-sky-500/15 text-sky-200 border-sky-400/40';
+    return 'bg-[#0284C7] text-white border-[#0284C7]';
   }
-  return 'bg-secondary text-foreground border-border';
+  return 'bg-slate-100 text-slate-700 border-slate-200';
 }
 
 export function BallFeed({
@@ -51,12 +51,12 @@ export function BallFeed({
             onEnter: (batch) =>
               gsap.fromTo(
                 batch,
-                { opacity: 0.72, y: 10 },
+                { opacity: 0.78, y: 8 },
                 {
                   opacity: 1,
                   y: 0,
                   duration: MOTION.dur.ui,
-                  stagger: 0.04,
+                  stagger: 0.03,
                   ease: MOTION.ease.snap,
                   clearProps: 'transform',
                 },
@@ -67,11 +67,11 @@ export function BallFeed({
         if (summaryCards.length > 0) {
           gsap.fromTo(
             summaryCards,
-            { opacity: 0, y: 12 },
+            { opacity: 0, y: 10 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.4,
+              duration: 0.35,
               stagger: 0.08,
               ease: MOTION.ease.snap,
               clearProps: 'transform',
@@ -87,23 +87,28 @@ export function BallFeed({
   );
 
   return (
-    <div ref={feedRef} className="space-y-3">
+    <div ref={feedRef} className="space-y-4">
       {summaries.map((sum) => (
         <article
           key={`${sum.cycle}-${sum.innings}`}
-          className="kb-summary-card rounded-xl border border-amber-400/35 bg-amber-500/10 p-4"
+          className="kb-summary-card rounded-2xl border border-amber-200 bg-amber-50/85 p-5 shadow-sm"
         >
-          <div className="mb-2 flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-amber-300" aria-hidden="true" />
-            <h3 className="text-sm font-bold text-amber-200">
-              Innings {sum.innings} Summary — AI Highlights
-            </h3>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-amber-600" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-amber-950">
+                Innings {sum.innings} Summary — AI Highlights
+              </h3>
+            </div>
+            <span className="rounded-full border border-amber-200 bg-white px-2 py-0.5 font-mono text-[10px] font-bold text-amber-800">
+              G2
+            </span>
           </div>
-          <p className="text-sm text-foreground/95">{sum.summaryText}</p>
-          <ul className="mt-2.5 space-y-1.5 text-xs text-muted-foreground">
+          <p className="text-sm leading-relaxed text-amber-950/90">{sum.summaryText}</p>
+          <ul className="mt-2.5 space-y-1.5 text-xs text-amber-900/85">
             {sum.highlights.map((item, idx) => (
               <li key={idx} className="flex gap-2">
-                <span className="font-mono font-bold text-amber-300">{idx + 1}.</span>
+                <span className="font-mono font-bold text-amber-700">{idx + 1}.</span>
                 <span>{item}</span>
               </li>
             ))}
@@ -111,50 +116,84 @@ export function BallFeed({
         </article>
       ))}
 
-      {balls.length === 0 ? (
-        <EmptyState
-          title="No deliveries yet"
-          description="Live balls and AI commentary will stream here automatically the moment play begins."
-        />
-      ) : (
-        <div className="space-y-2">
-          {balls.map((ball) => {
-            const liveComment = commentaryMap[ball.seq];
-            const text = liveComment?.text ?? ball.commentary;
-            return (
-              <article
-                key={ball.seq}
-                className="kb-ball-card flex items-start gap-3 rounded-xl border border-border/70 bg-card/85 p-3 transition-colors hover:border-border"
-              >
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <span
-                    className={`inline-flex h-9 min-w-[38px] items-center justify-center rounded-lg border px-2 font-mono text-sm font-extrabold tabular-nums ${ballBadgeClass(ball.eventCode)}`}
-                  >
-                    {ball.eventCode}
-                  </span>
-                  <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
-                    {ball.overLabel}
-                  </span>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center justify-between gap-1">
-                    <p className="text-xs font-semibold text-foreground">
-                      {ball.bowler.name} <span className="text-muted-foreground">to</span>{' '}
-                      {ball.striker.name}
-                    </p>
-                    <Badge variant="outline" className="font-mono text-[10px] tabular-nums">
-                      #{ball.seq}
-                    </Badge>
+      <Card>
+        <CardHeader className="border-b border-slate-100 pb-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle>Ball-by-Ball Commentary</CardTitle>
+            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+              AI Feed
+            </span>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {balls.length === 0 ? (
+            <EmptyState
+              title="No deliveries yet"
+              description="Live balls and AI commentary will stream here automatically the moment play begins."
+            />
+          ) : (
+            <div className="space-y-2.5">
+              {balls.map((ball, index) => {
+                const liveComment = commentaryMap[ball.seq];
+                const text = liveComment?.text ?? ball.commentary;
+                const prevBall = balls[index - 1];
+                const isOverDivider = prevBall && prevBall.over !== ball.over;
+                const isWicket = ball.eventCode === 'W';
+
+                return (
+                  <div key={ball.seq} className="space-y-2.5">
+                    {isOverDivider ? (
+                      <div className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-slate-50 px-3 py-1.5 font-mono text-[11px] font-semibold text-slate-600 tabular-nums">
+                        <span className="text-sapphire">END OF OVER {ball.over}</span>
+                        <span>
+                          {ball.scoreAfter
+                            ? `${ball.scoreAfter.runs}/${ball.scoreAfter.wickets} · `
+                            : ''}
+                          {ball.overLabel}
+                        </span>
+                      </div>
+                    ) : null}
+
+                    <article
+                      className={`kb-ball-card flex items-start gap-3 rounded-xl px-2.5 py-2 transition-colors ${
+                        isWicket
+                          ? 'border border-red-200/90 bg-red-50/75'
+                          : 'border border-transparent hover:bg-slate-50/90'
+                      }`}
+                    >
+                      <div className="flex shrink-0 flex-col items-center gap-1">
+                        <span
+                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full border font-mono text-xs font-bold tabular-nums shadow-sm ${ballBadgeClass(ball.eventCode)}`}
+                        >
+                          {ball.eventCode}
+                        </span>
+                        <span className="font-mono text-[10px] font-medium text-slate-400 tabular-nums">
+                          {ball.overLabel}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="truncate text-xs font-bold text-slate-900">
+                            {ball.bowler.name}{' '}
+                            <span className="font-normal text-slate-400">to</span>{' '}
+                            {ball.striker.name}
+                          </p>
+                          <span className="shrink-0 font-mono text-[10px] text-slate-400 tabular-nums">
+                            #{ball.seq}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 min-h-[1.25rem] text-xs leading-relaxed text-slate-600 sm:text-[13px]">
+                          {text ?? 'Generating live commentary…'}
+                        </p>
+                      </div>
+                    </article>
                   </div>
-                  <p className="mt-1 min-h-[1.25rem] text-sm leading-snug text-muted-foreground transition-opacity duration-300">
-                    {text ?? 'Generating live commentary…'}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

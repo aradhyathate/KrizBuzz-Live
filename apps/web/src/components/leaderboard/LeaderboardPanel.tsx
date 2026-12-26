@@ -37,7 +37,7 @@ export function LeaderboardPanel({
       mm.add(MOTION.media.anyMotion, () => {
         gsap.fromTo(
           '.kb-lb-row',
-          { opacity: 0.78, y: 6 },
+          { opacity: 0.78, y: 5 },
           {
             opacity: 1,
             y: 0,
@@ -54,14 +54,14 @@ export function LeaderboardPanel({
   );
 
   return (
-    <Card className="border-border/80 bg-card/90">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Trophy className="h-4 w-4 text-amber-300" aria-hidden="true" />
+    <Card>
+      <CardHeader className="border-b border-slate-100 pb-3.5">
+        <CardTitle className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-amber-500" aria-hidden="true" />
           Live Leaderboard
         </CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-4">
         {query.isLoading && rows.length === 0 ? (
           <div className="space-y-2">
             <Skeleton className="h-10 w-full" />
@@ -86,30 +86,34 @@ export function LeaderboardPanel({
               <div
                 key={entry.userId}
                 role="listitem"
-                className="kb-lb-row flex items-center justify-between rounded-lg border border-border/60 bg-background/45 px-3 py-2 text-sm"
+                className={`kb-lb-row flex items-center justify-between rounded-xl px-2.5 py-2 text-sm ${
+                  entry.rank === 1 ? 'bg-amber-50/80 ring-1 ring-amber-200/70' : 'hover:bg-slate-50'
+                }`}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-extrabold tabular-nums ${
                       entry.rank === 1
-                        ? 'bg-amber-400/20 text-amber-300'
+                        ? 'bg-amber-200 text-amber-900'
                         : entry.rank === 2
-                          ? 'bg-slate-300/20 text-slate-200'
+                          ? 'bg-slate-200 text-slate-700'
                           : entry.rank === 3
-                            ? 'bg-orange-400/20 text-orange-300'
-                            : 'bg-muted text-muted-foreground'
+                            ? 'bg-orange-100 text-orange-800'
+                            : 'bg-slate-100 text-slate-500'
                     }`}
                   >
                     {entry.rank}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-foreground">{entry.name}</p>
-                    <p className="text-[10px] text-muted-foreground tabular-nums">
+                    <p className="truncate text-xs font-bold text-slate-900 sm:text-sm">
+                      {entry.name}
+                    </p>
+                    <p className="text-[10px] text-slate-400 tabular-nums">
                       {entry.exactHits} exact · {entry.adjacentHits} close
                     </p>
                   </div>
                 </div>
-                <span className="shrink-0 font-mono text-sm font-extrabold text-primary tabular-nums">
+                <span className="shrink-0 font-mono text-xs font-extrabold text-sapphire tabular-nums sm:text-sm">
                   {entry.points} pts
                 </span>
               </div>
