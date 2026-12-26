@@ -148,13 +148,18 @@ export function ScoreboardHero({
 
       <div className="relative grid gap-5 lg:grid-cols-12 lg:items-center">
         {/* Left: Match Header, Score, Over Strip */}
-        <div className="space-y-4 lg:col-span-6">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="min-w-0 space-y-4 lg:col-span-6">
+          <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+            <div className="flex min-w-0 items-center justify-between gap-2 sm:justify-start">
               <ConnectionBadge status={wsStatus} onReconnect={onReconnect} onDark />
-              <span className="truncate font-semibold text-blue-100">{title}</span>
+              <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-blue-200/90 sm:hidden">
+                <span>SEQ #{seq}</span>
+                {cycle ? <span className="rounded bg-white/10 px-1.5 py-0.5">C{cycle}</span> : null}
+              </div>
+              <span className="hidden truncate font-semibold text-blue-100 sm:inline">{title}</span>
             </div>
-            <div className="flex items-center gap-1.5 font-mono text-[11px] tabular-nums text-blue-200/90">
+            <p className="truncate font-semibold text-blue-100 sm:hidden">{title}</p>
+            <div className="hidden shrink-0 items-center gap-1.5 font-mono text-[11px] tabular-nums text-blue-200/90 sm:flex">
               <span>SEQ #{seq}</span>
               {cycle ? <span className="rounded bg-white/10 px-1.5 py-0.5">C{cycle}</span> : null}
             </div>

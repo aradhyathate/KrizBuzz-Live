@@ -32,8 +32,8 @@ function formatBadgeTone(fmt: LiveScoreFormat): string {
 
 function LiveScoreCard({ match }: { match: LiveScoreMatchDto }) {
   return (
-    <article className="is-card flex h-full flex-col justify-between gap-4 p-5 transition hover:border-primary/35 hover:shadow-lg">
-      <div className="space-y-2.5">
+    <article className="is-card flex h-full w-full min-w-0 flex-col justify-between gap-4 overflow-hidden p-4 transition hover:border-primary/35 hover:shadow-lg sm:p-5">
+      <div className="min-w-0 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {match.isLive ? (
@@ -64,17 +64,21 @@ function LiveScoreCard({ match }: { match: LiveScoreMatchDto }) {
           </div>
         </div>
 
-        <h3 className="text-sm font-bold leading-snug text-sapphire sm:text-base">{match.name}</h3>
+        <h3 className="break-words text-sm font-bold leading-snug text-sapphire sm:text-base">
+          {match.name}
+        </h3>
 
         {match.scores.length > 0 ? (
-          <div className="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3">
+          <div className="min-w-0 space-y-1.5 overflow-hidden rounded-xl border border-slate-100 bg-slate-50/80 p-3">
             {match.scores.map((s, idx) => (
               <div
                 key={`${match.id}-${idx}`}
-                className="flex items-baseline justify-between gap-2 text-xs"
+                className="flex min-w-0 items-baseline justify-between gap-2 text-xs"
               >
-                <span className="truncate font-medium text-slate-600">{s.inning}</span>
-                <span className="shrink-0 font-mono text-sm font-extrabold text-sapphire tabular-nums">
+                <span className="min-w-0 flex-1 truncate font-medium text-slate-600">
+                  {s.inning}
+                </span>
+                <span className="shrink-0 whitespace-nowrap font-mono text-sm font-extrabold text-sapphire tabular-nums">
                   {s.runs}/{s.wickets}{' '}
                   <span className="text-[11px] font-medium text-slate-400">({s.overs} ov)</span>
                 </span>
@@ -82,17 +86,17 @@ function LiveScoreCard({ match }: { match: LiveScoreMatchDto }) {
             ))}
           </div>
         ) : (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs text-slate-500">
+          <p className="break-words rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs text-slate-500">
             {match.teams.length > 0 ? match.teams.join(' vs ') : 'Scores pending start of play'}
           </p>
         )}
       </div>
 
-      <div className="space-y-1.5 border-t border-slate-100 pt-3">
-        <p className="text-xs font-semibold text-primary">{match.status}</p>
-        <p className="flex items-center gap-1.5 truncate text-[11px] text-slate-400">
+      <div className="min-w-0 space-y-1.5 border-t border-slate-100 pt-3">
+        <p className="break-words text-xs font-semibold text-primary">{match.status}</p>
+        <p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-400">
           <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">{match.venue}</span>
+          <span className="min-w-0 truncate">{match.venue}</span>
         </p>
       </div>
     </article>
@@ -245,8 +249,8 @@ export function WorldLiveScoresSection() {
           description="Try clearing the format, category, or Live only filter to see all current international and domestic fixtures."
         />
       ) : (
-        <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="min-w-0 space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {visibleMatches.map((match) => (
               <LiveScoreCard key={match.id} match={match} />
             ))}

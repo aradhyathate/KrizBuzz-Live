@@ -63,9 +63,9 @@ export default function HomePage() {
   const featured = matches[0];
 
   return (
-    <div ref={pageRef} className="container space-y-8 py-6 sm:space-y-10 sm:py-10">
+    <div ref={pageRef} className="container min-w-0 space-y-8 overflow-x-clip py-5 sm:space-y-10 sm:py-10">
       {/* Royal India Sapphire Flagship Hero */}
-      <section className="is-hero relative overflow-hidden p-6 sm:p-10 lg:p-12">
+      <section className="is-hero relative overflow-hidden p-5 sm:p-10 lg:p-12">
         <svg
           className="pointer-events-none absolute right-0 top-0 h-full w-3/5 opacity-[0.13]"
           viewBox="0 0 600 420"
@@ -87,16 +87,18 @@ export default function HomePage() {
           <circle cx="530" cy="210" r="6" fill="#FCD34D" />
         </svg>
 
-        <div className="relative grid items-center gap-8 lg:grid-cols-12">
-          <div className="space-y-5 lg:col-span-7">
-            <div className="kb-hero-item inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100">
-              <span className="kb-live-dot h-2 w-2 rounded-full bg-red-400" aria-hidden="true" />
-              {featured
-                ? `${featured.title} · ${featured.status.replace('_', ' ')}`
-                : 'Live Cricket Broadcast Centre'}
+        <div className="relative grid min-w-0 items-center gap-6 sm:gap-8 lg:grid-cols-12">
+          <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
+            <div className="kb-hero-item inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100">
+              <span className="kb-live-dot h-2 w-2 shrink-0 rounded-full bg-red-400" aria-hidden="true" />
+              <span className="truncate">
+                {featured
+                  ? `${featured.title} · ${featured.status.replace('_', ' ')}`
+                  : 'Live Cricket Broadcast Centre'}
+              </span>
             </div>
 
-            <h1 className="kb-hero-item font-score text-5xl font-extrabold uppercase leading-[0.95] tracking-tight text-white sm:text-6xl">
+            <h1 className="kb-hero-item font-score text-4xl font-extrabold uppercase leading-[0.95] tracking-tight text-white sm:text-6xl">
               Every ball, live in{' '}
               <span className="text-amber-300">under a second.</span>
             </h1>
@@ -106,11 +108,11 @@ export default function HomePage() {
               predictions, async AI commentary, moderated chat, and SQL-grounded match Q&amp;A.
             </p>
 
-            <div className="kb-hero-item flex flex-wrap gap-3 pt-1">
+            <div className="kb-hero-item flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:gap-3">
               <Button
                 asChild
                 size="lg"
-                className="bg-white font-bold text-sapphire shadow-lg hover:bg-blue-50"
+                className="w-full bg-white font-bold text-sapphire shadow-lg hover:bg-blue-50 sm:w-auto"
               >
                 <Link href="/matches/demo">
                   Open Live Match Centre
@@ -121,7 +123,7 @@ export default function HomePage() {
                 asChild
                 size="lg"
                 variant="outline"
-                className="border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/20 hover:text-white"
+                className="w-full border-white/25 bg-white/10 text-white hover:border-white/40 hover:bg-white/20 hover:text-white sm:w-auto"
               >
                 <Link href="/login">Sign in to Predict &amp; Chat</Link>
               </Button>

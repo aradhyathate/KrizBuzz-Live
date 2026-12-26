@@ -101,12 +101,12 @@ export function PredictionPanel({
   return (
     <Card ref={cardRef}>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="flex items-center gap-2">
-            <Target className="h-4 w-4 text-primary" aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="flex items-center gap-2 whitespace-nowrap">
+            <Target className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             Predict Over
           </CardTitle>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" className="shrink-0 whitespace-nowrap font-mono text-[10px]">
             10 / 3 pts
           </Badge>
         </div>

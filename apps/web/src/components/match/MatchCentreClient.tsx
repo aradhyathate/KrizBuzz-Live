@@ -155,11 +155,11 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         onReconnect={socket.reconnectNow}
       />
 
-      {/* Crisp floating mobile pill tab switcher */}
+      {/* Crisp floating mobile pill tab switcher (< 768px) */}
       <div
         role="tablist"
         aria-label="Match centre sections"
-        className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm lg:hidden"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden"
       >
         {TABS.map((item) => {
           const active = tab === item.id;
@@ -182,9 +182,16 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         })}
       </div>
 
-      {/* 3-column daylight floating broadcast grid */}
-      <div className="grid items-start gap-5 lg:grid-cols-12">
-        <div className={`space-y-5 lg:col-span-5 ${tab === 'feed' ? 'block' : 'hidden lg:block'}`}>
+      {/* Responsive layout (single DOM instance per panel):
+          - Mobile (< md): single tabbed column
+          - Tablet / small laptop (md..xl): 2-col top (Feed + Predict/Board) & 2-col bottom (Chat + Ask AI)
+          - Desktop (>= xl): full 3-column studio control room */}
+      <div className="grid min-w-0 items-start gap-5 md:grid-cols-12">
+        <div
+          className={`min-w-0 space-y-5 md:col-span-7 xl:col-span-5 ${
+            tab === 'feed' ? 'block' : 'hidden md:block'
+          }`}
+        >
           <BallFeed
             balls={socket.balls}
             commentaryMap={socket.commentaryMap}
@@ -193,7 +200,9 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         </div>
 
         <div
-          className={`space-y-5 lg:col-span-3 ${tab === 'predict' ? 'block' : 'hidden lg:block'}`}
+          className={`min-w-0 space-y-5 md:col-span-5 xl:col-span-3 ${
+            tab === 'predict' ? 'block' : 'hidden md:block'
+          }`}
         >
           <PredictionPanel
             matchId={matchId}
@@ -206,14 +215,14 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         </div>
 
         <div
-          className={`space-y-5 lg:col-span-4 ${
-            tab === 'chat' || tab === 'ask' ? 'block' : 'hidden lg:block'
+          className={`grid min-w-0 gap-5 md:col-span-12 md:grid-cols-2 xl:col-span-4 xl:grid-cols-1 ${
+            tab === 'chat' || tab === 'ask' ? 'block' : 'hidden md:grid'
           }`}
         >
-          <div className={tab === 'ask' ? 'hidden lg:block' : 'block'}>
+          <div className={`min-w-0 ${tab === 'ask' ? 'hidden md:block' : 'block'}`}>
             <ChatPanel matchId={matchId} liveMessages={socket.liveChat} />
           </div>
-          <div className={tab === 'chat' ? 'hidden lg:block' : 'block'}>
+          <div className={`min-w-0 ${tab === 'chat' ? 'hidden md:block' : 'block'}`}>
             <AskMatchPanel matchId={matchId} />
           </div>
         </div>

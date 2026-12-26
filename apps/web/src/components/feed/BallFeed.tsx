@@ -125,7 +125,7 @@ export function BallFeed({
             </span>
           </div>
         </CardHeader>
-        <CardContent className="pt-4">
+        <CardContent className="pt-4 md:max-h-[820px] md:overflow-y-auto md:pr-2">
           {balls.length === 0 ? (
             <EmptyState
               title="No deliveries yet"
