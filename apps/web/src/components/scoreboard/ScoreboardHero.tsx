@@ -146,7 +146,7 @@ export function ScoreboardHero({
         aria-hidden="true"
       />
 
-      <div className="relative grid gap-5 lg:grid-cols-12 lg:items-center">
+      <div className="relative grid min-w-0 grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
         {/* Left: Match Header, Score, Over Strip */}
         <div className="min-w-0 space-y-4 lg:col-span-6">
           <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:items-center sm:justify-between sm:gap-2">
@@ -235,7 +235,7 @@ export function ScoreboardHero({
         </div>
 
         {/* Middle: Telemetry Ledger & Active Players */}
-        <div className="space-y-3 lg:col-span-3 lg:border-l lg:border-white/15 lg:pl-5">
+        <div className="min-w-0 space-y-3 lg:col-span-3 lg:border-l lg:border-white/15 lg:pl-5">
           <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-2 text-center">
             <div>
               <div className="text-[10px] font-semibold uppercase tracking-wider text-blue-200/80">
@@ -280,7 +280,7 @@ export function ScoreboardHero({
         </div>
 
         {/* Right: Lazy 3D Trajectory / SVG Fallback */}
-        <div className="h-[132px] w-full overflow-hidden rounded-xl border border-white/15 bg-sapphire-deep/70 lg:col-span-3 lg:h-[150px]">
+        <div className="h-[132px] w-full min-w-0 overflow-hidden rounded-xl border border-white/15 bg-sapphire-deep/70 lg:col-span-3 lg:h-[150px]">
           <StadiumHeroScene
             seq={lastBall?.seq ?? 0}
             eventCode={lastBall?.eventCode ?? null}

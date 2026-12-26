@@ -66,7 +66,10 @@ export default function BallTrajectory3D({
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.setSize(container.clientWidth || 320, container.clientHeight || 140);
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+    renderer.setSize(container.clientWidth || 320, container.clientHeight || 140, false);
     container.appendChild(renderer.domElement);
 
     const onContextLost = (event: Event) => {
@@ -224,11 +227,12 @@ export default function BallTrajectory3D({
     observer.observe(container);
 
     const resizeObserver = new ResizeObserver(() => {
-      const w = container.clientWidth || 320;
-      const h = container.clientHeight || 140;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w <= 0 || h <= 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
+      renderer.setSize(w, h, false);
     });
     resizeObserver.observe(container);
 

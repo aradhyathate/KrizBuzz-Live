@@ -87,7 +87,7 @@ export default function HomePage() {
           <circle cx="530" cy="210" r="6" fill="#FCD34D" />
         </svg>
 
-        <div className="relative grid min-w-0 items-center gap-6 sm:gap-8 lg:grid-cols-12">
+        <div className="relative grid min-w-0 grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12">
           <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
             <div className="kb-hero-item inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100">
               <span className="kb-live-dot h-2 w-2 shrink-0 rounded-full bg-red-400" aria-hidden="true" />
@@ -131,39 +131,41 @@ export default function HomePage() {
           </div>
 
           {/* Crisp Floating Score Card + Live 3D Trajectory */}
-          <div className="kb-hero-item space-y-3 lg:col-span-5">
-            <div className="rounded-2xl bg-white p-5 text-slate-900 shadow-2xl">
-              <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="kb-hero-item w-full min-w-0 space-y-3 lg:col-span-5">
+            <div className="w-full min-w-0 overflow-hidden rounded-2xl bg-white p-4 text-slate-900 shadow-2xl sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-0.5 font-bold uppercase tracking-wide text-[#DC2626]">
                   <span className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]" aria-hidden="true" />
                   {featured?.status.replace('_', ' ') ?? 'Ready'}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
                   SEQ #{featured?.currentSeq ?? 0}
                 </span>
               </div>
 
               {featured ? (
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sapphire text-xs font-extrabold text-white">
+                <div className="mt-4 flex min-w-0 flex-wrap items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sapphire text-xs font-extrabold text-white sm:h-11 sm:w-11">
                       {featured.scorecard?.battingTeam ?? featured.shortA}
                     </span>
-                    <div>
-                      <p className="text-xs font-medium text-slate-500">
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-medium text-slate-500">
                         {featured.shortA} vs {featured.shortB}
                       </p>
-                      <p className="font-score text-4xl font-extrabold leading-none text-sapphire tabular-nums">
-                        {featured.scorecard
-                          ? `${featured.scorecard.runs}/${featured.scorecard.wickets}`
-                          : '0/0'}
-                        <span className="ml-2 font-mono text-sm font-medium text-slate-400">
+                      <p className="flex flex-wrap items-baseline gap-x-2 font-score text-3xl font-extrabold leading-none text-sapphire tabular-nums sm:text-4xl">
+                        <span>
+                          {featured.scorecard
+                            ? `${featured.scorecard.runs}/${featured.scorecard.wickets}`
+                            : '0/0'}
+                        </span>
+                        <span className="font-mono text-xs font-medium text-slate-400 sm:text-sm">
                           ({featured.scorecard?.overs ?? '0.0'} ov)
                         </span>
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="shrink-0 text-right">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                       CRR
                     </p>
@@ -277,7 +279,7 @@ export default function HomePage() {
       <WorldLiveScoresSection />
 
       {/* Asymmetric Daylight Bento Showcase */}
-      <section aria-labelledby="features-heading" className="kb-bento-grid grid gap-4 md:grid-cols-12">
+      <section aria-labelledby="features-heading" className="kb-bento-grid grid min-w-0 grid-cols-1 gap-4 md:grid-cols-12">
         <h2 id="features-heading" className="sr-only">
           Platform capabilities
         </h2>
