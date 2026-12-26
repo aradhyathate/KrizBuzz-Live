@@ -1,158 +1,312 @@
 # Krikbuzz Live
 
-Real-time, mobile-first cricket match centre built for the **India AI Open — Full Stack Development** track.
+**Real-time, mobile-first AI cricket match centre** built for the **India AI Open — Full Stack Development** track.
 
-Delivers sub-second WebSocket fan-out across horizontally scaled API instances via Redis Pub/Sub, zero-gap sequence replay on reconnect, server-enforced over predictions & live leaderboard, rate-limited AI-moderated fan chat, non-blocking ball-by-ball AI commentary, grounded "Ask the Match" Q&A, 3-highlight innings summaries, GSAP 3 + Three.js motion visuals, and all three bonus features (Wicket Web Push, Offline PWA Scorecard, and Voice Ask the Match).
+Designed for match-night surges: sub-second native WebSocket fan-out across horizontally scaled API instances via Redis Pub/Sub, zero-gap sequence replay on reconnect, server-enforced over predictions and live leaderboard, shared-Redis rate-limited chat with AI moderation, non-blocking ball-by-ball AI commentary, strictly SQL-grounded "Ask the Match" Q&A, 3-highlight innings summaries, GSAP 3 + lazy Three.js motion visuals, and all three bonus features (Wicket Web Push, Offline PWA Scorecard, and Voice Ask the Match).
 
----
-
-## Architecture & Docs
-
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — System diagram, trade-offs, security/scaling risks, 100k-fan bottleneck analysis, and deployment topology.
-- [AGENTS.md](./AGENTS.md) — Fixed stack, preserved contracts, domain invariants, and engineering guardrails.
-- [docs/API_SPEC.md](./docs/API_SPEC.md) — Exact REST & WebSocket protocol specification.
-- [docs/DATA_MODEL.md](./docs/DATA_MODEL.md) — Prisma schema, constraints, indexes, cricket rules, and Redis keyspace.
-- [docs/MOTION_DESIGN.md](./docs/MOTION_DESIGN.md) — GSAP 3 (`Core`, `ScrollTrigger`, `quickTo`, `ticker`), `@gsap/react`, and lazy Three.js architecture.
-- [docs/AI_CONSTRAINTS.md](./docs/AI_CONSTRAINTS.md) — Provider abstraction, allowlisted Ask intents, and numeric anti-hallucination guardrails.
-- [docs/TEST_REPORT.md](./docs/TEST_REPORT.md) — Actual verified Vitest, Playwright, and 50-client 2-instance WS load test measurements.
-- [docs/AI_USAGE_LOG.md](./docs/AI_USAGE_LOG.md) — Transparent build-time & runtime AI usage log.
-- [docs/EVALUATOR_CHECKLIST.md](./docs/EVALUATOR_CHECKLIST.md) — Final submission checklist and walkthrough answers.
+> **Stack:** Next.js 15 · TypeScript · Tailwind CSS · shadcn/ui · TanStack Query · GSAP 3 · Three.js · Fastify 5 · Native `ws` · PostgreSQL 16 · Prisma 6 · Redis 7 · BullMQ · Gemini API (`gemini-3.5-flash-lite`) · Vitest · Playwright
 
 ---
 
-## Tech Stack
+## Live Production Deployment
 
-- **Frontend:** Next.js 15 (App Router), TypeScript, Tailwind CSS, `shadcn/ui`, TanStack Query
-- **Motion & 3D:** GSAP 3 (`Core`, `ScrollTrigger`, `quickTo`, `ticker`), `@gsap/react` (`useGSAP`), lazy-loaded Three.js
-- **Backend:** Node.js 22, Fastify 5, TypeScript, native `ws`
-- **Database:** PostgreSQL 16 + Prisma 6
-- **Realtime & Jobs:** Redis 7 (Pub/Sub, sliding-window rate limits, leader locks, push dedup) + BullMQ
-- **AI:** Gemini API behind swappable `LLMProvider` abstraction (`FallbackLLMProvider` offline/CI default)
-- **Testing:** Vitest + Playwright (mobile & desktop Chrome) + 50-client 2-instance WS load harness
-
----
-
-## Quick Start (Local Development)
-
-1. **Install dependencies:**
-   ```bash
-   pnpm install
-   ```
-
-2. **Configure environment variables:**
-   Copy [.env.example](./.env.example) to `.env` and `apps/api/.env` (never commit `.env` files):
-   ```bash
-   cp .env.example .env
-   cp .env.example apps/api/.env
-   ```
-   Optional production keys:
-   - `GEMINI_API_KEY`: enables live Gemini API (empty falls back cleanly to deterministic `FallbackLLMProvider`).
-   - `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY`: enables browser Web Push for wickets (`npx web-push generate-vapid-keys`).
-
-3. **Start PostgreSQL & Redis:**
-   ```bash
-   pnpm docker:up
-   ```
-
-4. **Apply database schema & seed match `demo`:**
-   ```bash
-   pnpm db:push
-   pnpm db:seed
-   ```
-
-5. **Run API (`:4000`, auto-starts leader-locked `demo` simulator at `~2s`/ball) and Web (`:3000`):**
-   ```bash
-   pnpm dev
-   ```
-   Open `http://localhost:3000` (landing) or `http://localhost:3000/matches/demo` (live match centre).
-
-### Dev Test Logins
-Configured strictly via your local `.env` (no hardcoded production secrets):
-- **Admin (simulator controls at `/admin`):** `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`
-- **Fan (predictions & chat):** `SEED_FAN_EMAIL` / `SEED_FAN_PASSWORD`
-- Anyone can also sign up at `/login` (public signup always creates role `fan`).
+| Surface | URL | Host |
+|---|---|---|
+| **Web App (Landing)** | https://krizbuzz-live.vercel.app | Vercel (`main`, auto-deploy) |
+| **Live Match Centre (`demo`)** | https://krizbuzz-live.vercel.app/matches/demo | Vercel |
+| **Sign In / Sign Up** | https://krizbuzz-live.vercel.app/login | Vercel |
+| **Admin Simulator Desk** | https://krizbuzz-live.vercel.app/admin | Vercel (server-enforced `admin`) |
+| **REST API** | https://krizbuzz-api-production.up.railway.app | Railway (`Dockerfile.api`) |
+| **Health / Readiness** | [`/api/health`](https://krizbuzz-api-production.up.railway.app/api/health) · [`/api/health/ready`](https://krizbuzz-api-production.up.railway.app/api/health/ready) | Railway |
+| **WebSocket Hub** | `wss://krizbuzz-api-production.up.railway.app/ws?matchId=demo&since=<seq>` | Railway (persistent WSS) |
 
 ---
 
-## Preserved External Contracts
+## Table of Contents
 
-| Endpoint / URL | Description |
-|---|---|
-| `GET /api/health` | Returns `{ "status": "ok" }` |
-| `POST /api/auth/signup` | `{ email, password, name }` → `201 { token, user }` (always `fan`) |
-| `POST /api/auth/login` | `{ email, password }` → `200 { token, user }` (Bearer JWT, Argon2id) |
-| `GET /api/matches` | Lists matches with live scorecard summary |
-| `GET /api/matches/:id/balls?since=<seq>` | Returns `{ balls: [...] }` strictly after `seq` |
-| `WS /ws?matchId=<id>&since=<seq>` | Replays missed balls then streams live (`type: "ball"`, increasing `seq`) |
-| `POST /api/matches/:id/predictions` | `{ innings, over, bucket }` (`"0-5"`, `"6-10"`, `"11+"`), auth required |
-| `GET /api/matches/:id/leaderboard` | Ranked live prediction leaderboard |
-| `POST /api/matches/:id/chat` | `{ text }`, `429` > 5 msgs / 10s (shared Redis), `422` AI moderation block |
-| `POST /api/matches/:id/ask` | `{ question }` → `{ answer, grounded, refused, ... }` |
-| `POST /api/matches/:id/simulate` | Strictly `admin`-only simulator control |
+- [System Architecture](#system-architecture)
+- [Engineering Highlights](#engineering-highlights)
+- [UI & Design System](#ui--design-system)
+- [Feature Status Matrix](#feature-status-matrix)
+- [Preserved External Contracts](#preserved-external-contracts)
+- [Monorepo Structure](#monorepo-structure)
+- [Local Development Setup](#local-development-setup)
+- [Environment Variables](#environment-variables)
+- [Verification & Benchmark Results](#verification--benchmark-results)
+- [Production Deployment](#production-deployment)
+- [Evaluator Walkthrough Notes](#evaluator-walkthrough-notes)
+- [Documentation Index](#documentation-index)
+- [AI Usage Log](#ai-usage-log)
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+  subgraph Client["Web Client (Next.js 15 PWA)"]
+    UI["Ivory & Sapphire UI\n(TanStack Query + GSAP 3 + Three.js)"]
+    IDB["IndexedDB Offline Scorecard\n+ Service Worker + Web Push"]
+  end
+
+  subgraph Edge["API & Realtime Tier (Fastify 5 + ws)"]
+    API1["API / WS Instance 1\n(Leader-locked demo simulator)"]
+    API2["API / WS Instance 2\n(Horizontal scale — G1)"]
+  end
+
+  subgraph Data["Persistence & Async Tier"]
+    PG[("PostgreSQL 16\nPrisma 6 (FOR UPDATE tx)")]
+    RD[("Redis 7\nPub/Sub · Rate Limit · Locks")]
+    BQ["BullMQ Workers\n(ai-commentary · ai-innings-summary)"]
+  end
+
+  AI["Gemini API\n(gemini-3.5-flash-lite)\n+ FallbackLLMProvider"]
+
+  UI -- "HTTPS REST" --> API1
+  UI -- "WSS /ws?matchId=demo&since=seq" --> API1
+  UI -- "WSS" --> API2
+  API1 --> PG
+  API2 --> PG
+  API1 <--> RD
+  API2 <--> RD
+  API1 --> BQ
+  BQ --> PG
+  BQ --> RD
+  BQ --> AI
+  API1 -- "Moderation & Ask Intent" --> AI
+  API1 -- "VAPID Web Push" --> IDB
+```
+
+---
+
+## Engineering Highlights
+
+- **Monotonic `seq` Forever:** `Match.currentSeq` never resets—even when the always-live `demo` match loops into a new `currentCycle` (emitting `match_reset`). Every delivery inserts `Ball`, updates `Innings`, updates `PlayerInningsStats`, and increments `Match.currentSeq` inside **one PostgreSQL transaction with `FOR UPDATE` row locking**.
+- **Zero-Gap Subscribe-Before-Replay (`ws`):** Reconnecting clients subscribe to Redis Pub/Sub and enter `REPLAYING` state *before* reading missed rows (`seq > since`) from PostgreSQL. Live arrivals buffer per socket, drain strictly after `replay_complete`, and deduplicate by `seq <= lastSentSeq`. Unexpected sequence gaps trigger automatic DB resync.
+- **Cricket Scoring Integrity:** `WIDE` and `NO_BALL` deliveries never advance `legalBalls`, `ballInOver`, or `overs`. Over-start prediction locks execute atomically in the ball-commit path.
+- **Single-Leader Simulator:** Redis lease `krikbuzz:lock:sim:{matchId}` prevents multiple API instances from emitting duplicate `demo` deliveries (verified across 2 running instances).
+- **Non-Blocking AI Commentary:** Commentary generation and innings summaries run asynchronously in BullMQ workers—never blocking database commits or WebSocket broadcasts.
+- **Zero-Hallucination AI Guardrails:** `POST /api/matches/:id/ask` uses Gemini strictly for **allowlisted intent classification**; answers are composed deterministically from PostgreSQL query results and refuse out-of-scope questions. Commentary and innings highlights pass every numeric token (including suffixed ordinals such as `"999th"`) through `guardrails.ts`.
+- **Shared Multi-Instance Rate Limiting:** Fan chat enforces **5 messages / 10 seconds** via a shared Redis Lua sliding-window script (`429`) and screens abuse through AI moderation (`422`) before saving or broadcasting.
+- **Server-Enforced RBAC:** Public signup always creates role `fan` (Argon2id password hashing + HS256 Bearer JWT). `POST /api/matches/:id/simulate` strictly enforces `admin` via server middleware.
+
+---
+
+## UI & Design System
+
+Built around the **"Ivory & Sapphire"** daylight broadcast theme—prioritizing rapid score readability on `375px` mobile screens and crisp editorial hierarchy on desktop:
+
+- **Palette:** Porcelain canvas (`#F4F6FA`), pure white floating cards (`#FFFFFF`), Royal India Sapphire hero (`#0B2545` → `#123B70`), Electric Cobalt actions (`#1D63ED`), Saffron sixes (`#D97706`), Emerald fours (`#16A34A`), and Broadcast Crimson live indicators/wickets (`#DC2626`).
+- **Typography (`next/font/google`):** `Plus Jakarta Sans` (UI & commentary), `Barlow Condensed` (scoreboard & hero display numerals), `JetBrains Mono` (`tabular-nums` overs, CRR, `SEQ #`—zero layout shift on 2-second ball updates).
+- **Motion & 3D:** GSAP 3 (`Core`, `ScrollTrigger`, `quickTo`, `ticker`) managed via `@gsap/react` (`useGSAP({ scope })`), plus a lazy-loaded Three.js stadium trajectory scene capped at `dpr <= 2`, pooled particle buffers, resource disposal on unmount, `prefers-reduced-motion` SVG fallback, and zero animation blocking of live score text.
 
 ---
 
 ## Feature Status Matrix
 
-| ID | Feature | Status |
+| ID | Requirement | Status |
 |---|---|---|
-| **M1** | Auth (`signup`/`login`), Argon2id, Bearer JWT, server-enforced `fan`/`admin` | Complete |
+| **M1** | Auth (`signup` / `login`), Argon2id, Bearer JWT, server-enforced `fan` / `admin` | Complete |
 | **M2** | Sequenced deliveries, legal-ball overs, run rate, transactional `FOR UPDATE` | Complete |
 | **M3** | Native `ws` fan-out `< 1s`, subscribe-before-replay, dedup, gap recovery | Complete |
-| **M4** | Next-over predictions, lock at over start, 10/3/0 scoring, partial overs, leaderboard | Complete |
-| **M5** | Realtime chat, shared Redis 5/10s rate limit (`429`), AI moderation (`422`) | Complete |
+| **M4** | Next-over predictions (`0-5`/`6-10`/`11+`), atomic lock, `10`/`3`/`0` scoring, partial overs, leaderboard | Complete |
+| **M5** | Realtime chat, shared Redis `5 msg / 10s` rate limit (`429`), AI moderation (`422`) | Complete |
 | **M6a** | Non-blocking BullMQ 1-line AI commentary from structured ball data only | Complete |
-| **M6b** | Grounded Ask the Match (intent-only LLM → PG queries, zero hallucination, refusals) | Complete |
-| **M7** | Mobile-first broadcast UI, loading/empty/error states, a11y, GSAP 3 + Three.js | Complete |
-| **G1** | Horizontal WS scaling across 2 API instances with Redis Pub/Sub | Complete |
-| **G2** | AI innings summary with exactly 3 grounded highlights | Complete |
-| **Bonus 1** | Wicket Web Push notifications (VAPID, SW, Redis dedup, `410` auto-prune) | Complete |
-| **Bonus 2** | Installable PWA + offline IndexedDB scorecard clearly labeled *"Offline — Cached"* | Complete |
+| **M6b** | Grounded Ask the Match (intent-only LLM → allowlisted PG queries, zero hallucination, refusals) | Complete |
+| **M7** | Mobile-first responsive UI, loading/empty/error states, keyboard & ARIA basics, GSAP 3 + Three.js | Complete |
+| **G1** | Horizontal WebSocket scaling across 2 API instances via Redis Pub/Sub | Complete |
+| **G2** | AI innings summary with exactly 3 grounded highlights when an innings ends | Complete |
+| **Bonus 1** | Wicket Web Push notifications (VAPID, Service Worker, Redis dedup, `410` auto-prune) | Complete |
+| **Bonus 2** | Installable PWA + IndexedDB offline scorecard clearly labeled *"Offline — Cached Scorecard (Not Live)"* | Complete |
 | **Bonus 3** | Voice "Ask the Match" (Web Speech API + speech synthesis, typed fallback, same grounded API) | Complete |
 
 ---
 
-## Verification Commands
+## Preserved External Contracts
+
+Every required endpoint, method, payload, and WebSocket URL from the problem statement is preserved verbatim (full schema in [docs/API_SPEC.md](./docs/API_SPEC.md)):
+
+| Method & Path | Request Body / Query | Response / Status |
+|---|---|---|
+| `GET /api/health` | — | `200 { "status": "ok" }` |
+| `POST /api/auth/signup` | `{ email, password, name }` | `201 { token, user }` (always role `fan`) |
+| `POST /api/auth/login` | `{ email, password }` | `200 { token, user }` (Bearer JWT) |
+| `GET /api/matches` | — | `200 { matches: [...] }` |
+| `GET /api/matches/:id/balls?since=<seq>` | `since` integer query param | `200 { balls: [...] }` strictly after `seq` |
+| `WS /ws?matchId=<id>&since=<seq>` | query params | Replay (`replayed: true`), `replay_complete`, live (`type: "ball"`, increasing `seq`) |
+| `POST /api/matches/:id/predictions` | `{ innings, over, bucket }` (`"0-5"` \| `"6-10"` \| `"11+"`) | `201` (Auth required; `409` duplicate/locked) |
+| `GET /api/matches/:id/leaderboard` | — | `200 { matchId, cycle, leaderboard: [...] }` |
+| `POST /api/matches/:id/chat` | `{ text }` | `201` (Auth required; `422` moderation block, `429` > 5 msgs / 10s) |
+| `POST /api/matches/:id/ask` | `{ question }` | `200 { answer, grounded, refused, intent, sourceSeq }` |
+| `POST /api/matches/:id/simulate` | `{ action, outcome?, intervalMs? }` | Strictly `admin` role (`401` unauth, `403` fan) |
+
+---
+
+## Monorepo Structure
+
+```text
+Krikbuzz/
+├── apps/
+│   ├── api/                  # Fastify 5, ws hub, Prisma schema/migrations/seed, BullMQ workers, AI providers
+│   │   ├── prisma/           # schema.prisma, versioned migrations, idempotent seed.ts
+│   │   └── src/
+│   │       ├── ai/           # LLMProvider, GeminiLLMProvider, FallbackLLMProvider, guardrails.ts
+│   │       ├── config/       # Zod-validated env.ts
+│   │       ├── domain/       # cricket.ts & predictions.ts pure scoring engines
+│   │       ├── lib/          # argon2id password, jose JWT, Redis lock, Lua rate limiter
+│   │       ├── routes/       # Thin route handlers (auth, matches, predictions, chat, ask, push, health)
+│   │       ├── services/     # Business logic (scoring, simulator, replay, moderation, ask, push, AI jobs)
+│   │       ├── workers/      # BullMQ ai-commentary & ai-innings-summary processors
+│   │       └── ws/           # Native ws hub (subscribe-before-replay, heartbeat, backpressure)
+│   └── web/                  # Next.js 15 App Router, Ivory & Sapphire UI, PWA service worker, vercel.json
+│       ├── public/           # manifest.json, sw.js, icons/
+│       └── src/
+│           ├── app/          # /, /matches/[id], /login, /admin, layout.tsx, globals.css
+│           ├── components/   # scoreboard, feed, predictions, leaderboard, chat, ask, pwa, visual, ui
+│           ├── hooks/        # useMatchSocket, useMotion, useOfflineScore, usePush, useVoiceAsk
+│           └── lib/          # api.ts, query-keys.ts, offline-score-db.ts, motion/, three/
+├── packages/
+│   └── contracts/            # Shared Zod schemas & TypeScript DTOs across api & web
+├── tests/
+│   ├── e2e/                  # Playwright smoke & responsive E2E suite (375x812 & 1280x720)
+│   └── load/                 # 50-client, 2-instance Redis Pub/Sub WS latency & replay benchmark
+├── infra/nginx.conf          # Reverse proxy config with persistent WebSocket upgrades
+├── Dockerfile.api            # Production API/WS/BullMQ image (runs prisma migrate deploy on boot)
+├── Dockerfile.web            # Production Next.js standalone image
+├── docker-compose.yml        # Local PostgreSQL 16 + Redis 7
+└── docker-compose.prod.yml   # Multi-instance G1 demo stack (api-1, api-2, web, nginx, pg, redis)
+```
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+- Node.js `>= 20` (tested on `v22.18.0`)
+- `pnpm@10.0.0` (`npm install -g pnpm@10.0.0`)
+- Docker Desktop (for local PostgreSQL 16 & Redis 7)
+
+### Steps
+
+```bash
+# 1. Install workspace dependencies
+pnpm install
+
+# 2. Create local env files (never commit .env files)
+cp .env.example .env
+cp .env.example apps/api/.env
+
+# 3. Start PostgreSQL 16 & Redis 7
+pnpm docker:up
+
+# 4. Push schema & seed match "demo" + dev accounts
+pnpm db:push
+pnpm db:seed
+
+# 5. Start API (:4000, auto-starts demo simulator at ~2s/ball) and Web (:3000)
+pnpm dev
+```
+
+Visit `http://localhost:3000` (landing) or `http://localhost:3000/matches/demo` (live match centre).
+
+### Test Logins & RBAC
+No real credentials or hardcoded secrets are committed to this repository.
+- **Local development:** Configure `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` (`admin`, unlocks `/admin` simulator controls) and `SEED_FAN_EMAIL` / `SEED_FAN_PASSWORD` (`fan`) in your local `.env` before running `pnpm db:seed`.
+- **Production (Railway):** Stored in `krizbuzz-api → Variables` (`SEED_ADMIN_PASSWORD`, `SEED_FAN_PASSWORD`). Anyone can also create a new `fan` account via `/login` (public signup never grants `admin`).
+
+---
+
+## Environment Variables
+
+All backend environment variables are validated at startup with Zod in [apps/api/src/config/env.ts](./apps/api/src/config/env.ts). See [.env.example](./.env.example) for the full template.
+
+| Variable | Scope | Purpose |
+|---|---|---|
+| `NODE_ENV`, `PORT`, `HOST` | API | Runtime mode and bind address (`4000`, `0.0.0.0`) |
+| `CORS_ORIGIN` | API | Comma-separated allowed web origins |
+| `DATABASE_URL` | API | PostgreSQL 16 connection string |
+| `REDIS_URL` | API | Redis 7 connection string (Pub/Sub, BullMQ, locks, rate limits) |
+| `JWT_SECRET`, `JWT_EXPIRES_IN` | API | HS256 signing secret (min 32 chars) and expiry (`24h`) |
+| `AUTO_START_SIMULATOR`, `SIMULATOR_INTERVAL_MS` | API | Auto-start leader-locked `demo` simulator (`true`, `2000`) |
+| `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL` | API | `gemini` (default `gemini-3.5-flash-lite`) or `fallback` |
+| `MODERATION_FAIL_MODE` | API | Chat moderation outage behavior (`open` \| `closed`) |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | API | Optional Web Push keys (`npx web-push generate-vapid-keys`) |
+| `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` | Web | Public backend REST origin and `ws://`/`wss://` endpoint |
+| `SEED_ADMIN_*`, `SEED_FAN_*` | Seed | One-time idempotent seed accounts (never hardcoded) |
+
+---
+
+## Verification & Benchmark Results
+
+All metrics below are from **actual executed runs** (full breakdown in [docs/TEST_REPORT.md](./docs/TEST_REPORT.md)):
+
+| Suite | Command | Result |
+|---|---|---|
+| **Vitest (Contracts + Web + API)** | `pnpm test` | **57 / 57 passed** (`contracts` 4/4, `web` 4/4, `api` 49/49) |
+| **50-Client, 2-Instance WS Load Test** | `pnpm test:load` | **1000 / 1000 delivered** · `0` missing · `0` duplicates · `0` order errors · `p50 = 4 ms` · **`p99 = 8 ms`** · 5× reconnect replay `0` errors *(localhost)* |
+| **Playwright E2E (Live Prod, Chrome)** | `PW_CHANNEL=chrome PLAYWRIGHT_BASE_URL=https://krizbuzz-live.vercel.app pnpm test:e2e` | **10 / 10 passed in 30.9s** (`375×812` mobile & `1280×720` desktop: live WS, Ask AI refusal, login/admin RBAC, reduced-motion SVG fallback, PWA manifest & SW) |
+| **Live Production WebSocket Replay** | `wss://krizbuzz-api-production.up.railway.app/ws?matchId=demo&since=56` | Verified `connected` → `seq 57 (replayed)` → `seq 58 (replayed)` → `replay_complete` → `seq 59 (live)` |
+| **Live Production Grounded Ask AI** | `POST /api/matches/demo/ask` | In-scope returned `CURRENT_SCORE` with `sourceSeq`; out-of-scope (`"Who will win the match tomorrow?"`) returned `refused: true` |
+
+### Useful Scripts
 
 ```bash
 pnpm typecheck          # TypeScript check across contracts, api, web
 pnpm lint               # ESLint check
 pnpm format:check       # Prettier check
-pnpm build              # Production build (contracts, api, Next.js web)
-pnpm test               # Vitest unit, contract, DB, WS, RBAC, moderation & AI guardrail tests
-pnpm test:load          # 50-client, 2-instance Redis Pub/Sub WS latency & replay benchmark
-PW_CHANNEL=chrome pnpm test:e2e   # Playwright mobile (375x812) & desktop (1280x720) E2E
+pnpm build              # Build contracts, api, and Next.js web
+pnpm test               # Run all Vitest suites
+pnpm test:load          # 50-client, 2-instance Redis Pub/Sub WS benchmark
+PW_CHANNEL=chrome pnpm test:e2e   # Run Playwright mobile + desktop E2E
 ```
-
-### Latest Verified Snapshot (see [docs/TEST_REPORT.md](./docs/TEST_REPORT.md))
-- **Vitest (all packages):** `57 / 57` passed (`contracts` 4/4, `web` 4/4, `api` 49/49).
-- **50-client, 2-instance WS load test:** `1000 / 1000` delivered, `0` missing, `0` duplicates, `0` ordering errors, `p99 = 8 ms` (localhost).
-- **Playwright E2E (Chrome):** `10 / 10` passed in `9.2s` on mobile (`375×812`) & desktop (`1280×720`), incl. live WS, Ask AI refusal, reduced-motion fallback, PWA manifest & SW.
 
 ---
 
 ## Production Deployment
 
-### Option A — Multi-Instance Docker Stack (Demonstrates G1)
-Includes `postgres:16-alpine`, `redis:7-alpine`, **`api-1` + `api-2`** (shared Redis Pub/Sub + single leader-locked simulator), `web`, and `nginx` (persistent WebSocket upgrades + security headers):
+### Option A — Live Cloud Stack (Vercel + Railway Free/Trial Tier)
+- **Frontend (`apps/web` on Vercel):** Linked to GitHub `main` with [apps/web/vercel.json](./apps/web/vercel.json) (builds `@krikbuzz/contracts` then `@krikbuzz/web`). Configured with `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_WS_URL`.
+- **Backend + Data (Railway):** Single-node PostgreSQL, single-node Redis, and `krizbuzz-api` built via [Dockerfile.api](./Dockerfile.api) (`prisma migrate deploy` runs on boot). Healthcheck path `/api/health`, `CORS_ORIGIN=https://krizbuzz-live.vercel.app`, `AUTO_START_SIMULATOR=true`, `GEMINI_MODEL=gemini-3.5-flash-lite`.
+
+### Option B — Multi-Instance Docker Stack (Demonstrates G1 Locally/Self-Hosted)
+Runs `postgres:16-alpine`, `redis:7-alpine`, **`api-1` + `api-2`** (shared Redis Pub/Sub + single leader-locked simulator), `web`, and `nginx`:
 
 ```bash
 cp .env.example .env   # set strong JWT_SECRET, POSTGRES_PASSWORD, GEMINI_API_KEY, VAPID_*
 docker compose -f docker-compose.prod.yml up --build -d
-# Seed once after migrations apply:
 docker compose -f docker-compose.prod.yml exec api-1 pnpm --filter @krikbuzz/api db:seed
 ```
 
-### Option B — Managed Cloud (HTTPS & WSS)
-1. **PostgreSQL 16 + Redis 7:** Provision on Neon/Supabase/Railway + Upstash/Railway Redis.
-2. **Backend (`apps/api`):** Deploy via [Dockerfile.api](./Dockerfile.api) on a host supporting **persistent WebSockets** (Railway, Render, Fly.io). Set `CORS_ORIGIN=https://<your-web-domain>`, `AUTO_START_SIMULATOR=true`, `JWT_SECRET`, `GEMINI_API_KEY`, `VAPID_*`.
-3. **Frontend (`apps/web`):** Deploy on Vercel with `NEXT_PUBLIC_API_URL=https://<your-api-domain>` and `NEXT_PUBLIC_WS_URL=wss://<your-api-domain>/ws`.
-4. **Monitoring:** Use `GET /api/health` (liveness), `GET /api/health/ready` (DB + Redis readiness), and Fastify Pino structured JSON logs (`matchId`, `seq`, `reqId`).
+---
 
-> *Note:* Replace all `.env` defaults before deploying publicly. Never commit `.env` files or secrets.
+## Evaluator Walkthrough Notes
+
+1. **How does a reconnecting client avoid missing or duplicating balls?**
+   The socket subscribes to Redis Pub/Sub and enters `REPLAYING` *before* querying PostgreSQL (`seq > since`). Live deliveries queue in a per-socket buffer, flush only after `replay_complete`, and drop any `seq <= lastSentSeq`. Unexpected gaps automatically trigger DB recovery.
+2. **How do you prevent the AI from inventing cricket stats?**
+   Ask the Match uses Gemini strictly for allowlisted intent classification (`CURRENT_SCORE`, `TOP_SCORER`, `TOP_BOWLER`, etc., or `OUT_OF_SCOPE`); PostgreSQL computes and formats every number. Commentary and G2 summaries pass every numeric token through `guardrails.ts` and fall back deterministically if an ungrounded figure appears.
+3. **What breaks first at 100,000 concurrent fans?**
+   Single-node WS fan-out (file descriptors, CPU, serialization) → scale to stateless WS gateways with pre-serialized frames + Redis Pub/Sub (or NATS/Kafka beyond 500k); followed by reconnect-storm DB replays → hot Redis replay ring buffers + exponential backoff with jitter + PgBouncer; repeated Ask queries → short TTL Redis cache keyed by `(matchId, currentSeq, questionHash)`; and leaderboard sorting → Redis `ZSET` updated once per completed over.
+
+---
+
+## Documentation Index
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | Full system design, trade-offs, security & scaling analysis |
+| [AGENTS.md](./AGENTS.md) | Fixed stack, preserved contracts, non-negotiable domain invariants |
+| [docs/API_SPEC.md](./docs/API_SPEC.md) | Complete REST & WebSocket contract reference |
+| [docs/DATA_MODEL.md](./docs/DATA_MODEL.md) | Prisma entities, constraints, indexes, Redis keyspace |
+| [docs/MOTION_DESIGN.md](./docs/MOTION_DESIGN.md) | GSAP 3, `@gsap/react`, and lazy Three.js lifecycle & performance |
+| [docs/AI_CONSTRAINTS.md](./docs/AI_CONSTRAINTS.md) | Provider abstraction, intent allowlist, numeric guardrails |
+| [docs/TEST_REPORT.md](./docs/TEST_REPORT.md) | Detailed Vitest, Playwright, and 50-client load-test report |
+| [docs/AI_USAGE_LOG.md](./docs/AI_USAGE_LOG.md) | Build-time & runtime AI usage disclosure |
+| [docs/EVALUATOR_CHECKLIST.md](./docs/EVALUATOR_CHECKLIST.md) | Submission checklist & walkthrough summary |
 
 ---
 
 ## AI Usage Log
-- **Architecture & Code:** Designed and implemented with AI coding assistance following strict repository rules in `AGENTS.md` and `docs/*`, verified with real PostgreSQL, Redis, compiled servers, Vitest, Playwright Chrome, and 50-client WS benchmarking.
-- **Runtime AI:** Gemini API (`gemini-3.5-flash-lite` default) behind `LLMProvider` strictly bounded by deterministic pre-filters, allowlisted query intents, and numeric post-verification guardrails (see [docs/AI_CONSTRAINTS.md](./docs/AI_CONSTRAINTS.md)).
+
+- **Build-Time AI:** Architecture design, code implementation, UI exploration/mockups, verification scripts, and documentation were developed with AI coding assistance under the strict engineering rules in [AGENTS.md](./AGENTS.md), with every change verified against real PostgreSQL, Redis, compiled builds, Vitest, 50-client WS load testing, and live Playwright Chrome runs.
+- **Runtime AI:** Powered by the Gemini API (`gemini-3.5-flash-lite` default, `2.5s` timeout) behind `LLMProvider` (`apps/api/src/ai/provider.ts`), bounded by deterministic pre-filters, allowlisted query intents, and numeric post-verification guardrails, with automatic offline/CI fallback to `FallbackLLMProvider`.
