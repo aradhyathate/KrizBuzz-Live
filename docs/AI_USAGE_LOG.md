@@ -23,7 +23,7 @@ This document transparently records how AI was used both **during engineering** 
 
 ## 2. Runtime AI Usage
 
-- **Provider:** Gemini API (`gemini-2.5-flash` default) behind `LLMProvider` (`apps/api/src/ai/provider.ts`).
+- **Provider:** Gemini API (`gemini-3.5-flash-lite` default) behind `LLMProvider` (`apps/api/src/ai/provider.ts`).
 - **Automated fallback:** `FallbackLLMProvider` is used automatically in CI, Vitest, or when `GEMINI_API_KEY` is unset.
 - **Anti-hallucination design:** Full details in [AI_CONSTRAINTS.md](./AI_CONSTRAINTS.md).
   - **Ask the Match** uses Gemini *only* for allowlisted intent classification; numbers and player names come strictly from PostgreSQL.

@@ -15,6 +15,6 @@ All AI functionality runs through a single swappable provider interface (`LLMPro
 Questions about future winners, weather, player career/Test/ODI averages, news, or anything absent from the live PostgreSQL tables classify as `OUT_OF_SCOPE` and return a grounded refusal with `refused: true` and zero fabricated numbers.
 
 ## Provider Configuration
-- `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` enables `GeminiLLMProvider` (`gemini-2.5-flash` default, `2.5s` timeout).
+- `LLM_PROVIDER=gemini` with `GEMINI_API_KEY` enables `GeminiLLMProvider` (`gemini-3.5-flash-lite` default, `2.5s` timeout).
 - Empty `GEMINI_API_KEY`, `LLM_PROVIDER=fallback`, or automated CI/Vitest tests automatically use `FallbackLLMProvider`.
 - Every Ask interaction is logged to `AiInteractionLog` for auditability.

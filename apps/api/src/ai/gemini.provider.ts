@@ -32,7 +32,7 @@ export class GeminiLLMProvider implements LLMProvider {
 
   constructor(params: { apiKey: string; model?: string; timeoutMs?: number }) {
     this.apiKey = params.apiKey;
-    this.model = params.model ?? 'gemini-2.5-flash';
+    this.model = params.model ?? 'gemini-3.5-flash-lite';
     this.timeoutMs = params.timeoutMs ?? 2500;
   }
 

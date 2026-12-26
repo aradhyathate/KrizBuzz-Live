@@ -12,7 +12,7 @@ const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('24h'),
   LLM_PROVIDER: z.enum(['gemini', 'fallback']).default('gemini'),
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash'),
+  GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   MODERATION_FAIL_MODE: z.enum(['open', 'closed']).default('open'),
   AUTO_START_SIMULATOR: z
     .enum(['true', 'false'])

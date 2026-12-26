@@ -155,4 +155,4 @@ docker compose -f docker-compose.prod.yml exec api-1 pnpm --filter @krikbuzz/api
 
 ## AI Usage Log
 - **Architecture & Code:** Designed and implemented with AI coding assistance following strict repository rules in `AGENTS.md` and `docs/*`, verified with real PostgreSQL, Redis, compiled servers, Vitest, Playwright Chrome, and 50-client WS benchmarking.
-- **Runtime AI:** Gemini API (`gemini-2.5-flash` default) behind `LLMProvider` strictly bounded by deterministic pre-filters, allowlisted query intents, and numeric post-verification guardrails (see [docs/AI_CONSTRAINTS.md](./docs/AI_CONSTRAINTS.md)).
+- **Runtime AI:** Gemini API (`gemini-3.5-flash-lite` default) behind `LLMProvider` strictly bounded by deterministic pre-filters, allowlisted query intents, and numeric post-verification guardrails (see [docs/AI_CONSTRAINTS.md](./docs/AI_CONSTRAINTS.md)).

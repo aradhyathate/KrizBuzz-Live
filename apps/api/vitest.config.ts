@@ -15,7 +15,7 @@ export default defineConfig({
       JWT_SECRET: 'test_only_jwt_secret_minimum_32_characters_long',
       JWT_EXPIRES_IN: '24h',
       LLM_PROVIDER: 'fallback',
-      GEMINI_MODEL: 'gemini-2.5-flash',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
       MODERATION_FAIL_MODE: 'open',
     },
   },
