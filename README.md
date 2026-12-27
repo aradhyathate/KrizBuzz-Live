@@ -18,6 +18,7 @@ Designed for match-night surges: sub-second native WebSocket fan-out across hori
 | **Admin Simulator Desk** | https://krizbuzz-live.vercel.app/admin | Vercel (server-enforced `admin`) |
 | **REST API** | https://krizbuzz-api-production.up.railway.app | Railway (`Dockerfile.api`) |
 | **Health / Readiness** | [`/api/health`](https://krizbuzz-api-production.up.railway.app/api/health) · [`/api/health/ready`](https://krizbuzz-api-production.up.railway.app/api/health/ready) | Railway |
+| **World Live Cricket Feed** | [`/api/live-scores`](https://krizbuzz-api-production.up.railway.app/api/live-scores) | Railway (Redis-cached CricketData.org) |
 | **WebSocket Hub** | `wss://krizbuzz-api-production.up.railway.app/ws?matchId=demo&since=<seq>` | Railway (persistent WSS) |
 
 ---
@@ -89,6 +90,7 @@ flowchart LR
 - **Zero-Hallucination AI Guardrails:** `POST /api/matches/:id/ask` uses Gemini strictly for **allowlisted intent classification**; answers are composed deterministically from PostgreSQL query results and refuse out-of-scope questions. Commentary and innings highlights pass every numeric token (including suffixed ordinals such as `"999th"`) through `guardrails.ts`.
 - **Shared Multi-Instance Rate Limiting:** Fan chat enforces **5 messages / 10 seconds** via a shared Redis Lua sliding-window script (`429`) and screens abuse through AI moderation (`422`) before saving or broadcasting.
 - **Server-Enforced RBAC:** Public signup always creates role `fan` (Argon2id password hashing + HS256 Bearer JWT). `POST /api/matches/:id/simulate` strictly enforces `admin` via server middleware.
+- **World Live Cricket (Additive, Redis-Cached):** Fetches real international and domestic Men & Women matches across **Test, ODI, and T20** from **CricketData.org** (`GET /api/live-scores`) alongside the uninterrupted `demo` simulator. Uses a shared Redis cache (`900s` fresh TTL, `24h` stale fallback) and single-flight request deduplication to stay safely within the `100 hits/day` free tier across all visitors.
 
 ---
 
@@ -99,6 +101,7 @@ Built around the **"Ivory & Sapphire"** daylight broadcast theme—prioritizing 
 - **Palette:** Porcelain canvas (`#F4F6FA`), pure white floating cards (`#FFFFFF`), Royal India Sapphire hero (`#0B2545` → `#123B70`), Electric Cobalt actions (`#1D63ED`), Saffron sixes (`#D97706`), Emerald fours (`#16A34A`), and Broadcast Crimson live indicators/wickets (`#DC2626`).
 - **Typography (`next/font/google`):** `Plus Jakarta Sans` (UI & commentary), `Barlow Condensed` (scoreboard & hero display numerals), `JetBrains Mono` (`tabular-nums` overs, CRR, `SEQ #`—zero layout shift on 2-second ball updates).
 - **Motion & 3D:** GSAP 3 (`Core`, `ScrollTrigger`, `quickTo`, `ticker`) managed via `@gsap/react` (`useGSAP({ scope })`), plus a lazy-loaded Three.js stadium trajectory scene capped at `dpr <= 2`, pooled particle buffers, resource disposal on unmount, `prefers-reduced-motion` SVG fallback, and zero animation blocking of live score text.
+- **Responsive Layout & Resize Safety:** Mobile-first across `320px–1280px+` — single tabbed column on phones (`< 768px`), spacious 2-column layout on tablets/small laptops (`768px–1279px`), and full 3-column studio control room on desktop (`>= 1280px`, single DOM instance per panel). `MatchCentreClient` loads the latest 60 balls (`since = currentSeq - 60`) for immediate live parity, `WorldLiveScoresSection` enforces `min-w-0` / `overflow-hidden` truncation with a **Show top 6 / Show all** toggle, and `BallTrajectory3D` uses `renderer.setSize(w, h, false)` with CSS `width: 100%; height: 100%` to prevent circular `<canvas>` resize locking when transitioning between desktop and mobile viewports.
 
 ---
 
@@ -119,6 +122,7 @@ Built around the **"Ivory & Sapphire"** daylight broadcast theme—prioritizing 
 | **Bonus 1** | Wicket Web Push notifications (VAPID, Service Worker, Redis dedup, `410` auto-prune) | Complete |
 | **Bonus 2** | Installable PWA + IndexedDB offline scorecard clearly labeled *"Offline — Cached Scorecard (Not Live)"* | Complete |
 | **Bonus 3** | Voice "Ask the Match" (Web Speech API + speech synthesis, typed fallback, same grounded API) | Complete |
+| **Extension** | World Live Cricket (`GET /api/live-scores`): real Men & Women Test/ODI/T20 matches via CricketData.org, Redis-cached (`900s` TTL / `24h` stale), format/category/`Live only` filters, and Show top 6 / Show all toggle (runs alongside `demo`) | Complete |
 
 ---
 
@@ -140,6 +144,12 @@ Every required endpoint, method, payload, and WebSocket URL from the problem sta
 | `POST /api/matches/:id/ask` | `{ question }` | `200 { answer, grounded, refused, intent, sourceSeq }` |
 | `POST /api/matches/:id/simulate` | `{ action, outcome?, intervalMs? }` | Strictly `admin` role (`401` unauth, `403` fan) |
 
+#### Additive Endpoint (Non-Breaking Extension)
+
+| Method & Path | Query Params | Response / Behavior |
+|---|---|---|
+| `GET /api/live-scores` | `format=ALL\|TEST\|ODI\|T20\|OTHER`, `category=ALL\|MEN\|WOMEN`, `liveOnly=true\|false` | `200 { enabled, provider, cached, stale, updatedAt, hitsUsedToday, hitsLimit, matches: [...] }` (gracefully returns `enabled: false` if `CRICKET_DATA_API_KEY` is unset) |
+
 ---
 
 ## Monorepo Structure
@@ -154,19 +164,19 @@ Krikbuzz/
 │   │       ├── config/       # Zod-validated env.ts
 │   │       ├── domain/       # cricket.ts & predictions.ts pure scoring engines
 │   │       ├── lib/          # argon2id password, jose JWT, Redis lock, Lua rate limiter
-│   │       ├── routes/       # Thin route handlers (auth, matches, predictions, chat, ask, push, health)
-│   │       ├── services/     # Business logic (scoring, simulator, replay, moderation, ask, push, AI jobs)
+│   │       ├── routes/       # Thin route handlers (auth, matches, live-scores, predictions, chat, ask, push, health)
+│   │       ├── services/     # Business logic (scoring, simulator, replay, live-scores, moderation, ask, push, AI jobs)
 │   │       ├── workers/      # BullMQ ai-commentary & ai-innings-summary processors
 │   │       └── ws/           # Native ws hub (subscribe-before-replay, heartbeat, backpressure)
 │   └── web/                  # Next.js 15 App Router, Ivory & Sapphire UI, PWA service worker, vercel.json
 │       ├── public/           # manifest.json, sw.js, icons/
 │       └── src/
 │           ├── app/          # /, /matches/[id], /login, /admin, layout.tsx, globals.css
-│           ├── components/   # scoreboard, feed, predictions, leaderboard, chat, ask, pwa, visual, ui
+│           ├── components/   # scoreboard, feed, matches (WorldLiveScoresSection), predictions, leaderboard, chat, ask, pwa, visual, ui
 │           ├── hooks/        # useMatchSocket, useMotion, useOfflineScore, usePush, useVoiceAsk
 │           └── lib/          # api.ts, query-keys.ts, offline-score-db.ts, motion/, three/
 ├── packages/
-│   └── contracts/            # Shared Zod schemas & TypeScript DTOs across api & web
+│   └── contracts/            # Shared Zod schemas & TypeScript DTOs across api & web (incl. live-scores.ts)
 ├── tests/
 │   ├── e2e/                  # Playwright smoke & responsive E2E suite (375x812 & 1280x720)
 │   └── load/                 # 50-client, 2-instance Redis Pub/Sub WS latency & replay benchmark
@@ -231,6 +241,7 @@ All backend environment variables are validated at startup with Zod in [apps/api
 | `LLM_PROVIDER`, `GEMINI_API_KEY`, `GEMINI_MODEL` | API | `gemini` (default `gemini-3.5-flash-lite`) or `fallback` |
 | `MODERATION_FAIL_MODE` | API | Chat moderation outage behavior (`open` \| `closed`) |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | API | Optional Web Push keys (`npx web-push generate-vapid-keys`) |
+| `CRICKET_DATA_API_KEY`, `CRICKET_DATA_CACHE_TTL_SEC` | API | Optional CricketData.org key (`100 hits/day` free plan) and Redis cache TTL (`900`s) |
 | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_WS_URL` | Web | Public backend REST origin and `ws://`/`wss://` endpoint |
 | `SEED_ADMIN_*`, `SEED_FAN_*` | Seed | One-time idempotent seed accounts (never hardcoded) |
 
@@ -247,6 +258,10 @@ All metrics below are from **actual executed runs** (full breakdown in [docs/TES
 | **Playwright E2E (Live Prod, Chrome)** | `PW_CHANNEL=chrome PLAYWRIGHT_BASE_URL=https://krizbuzz-live.vercel.app pnpm test:e2e` | **10 / 10 passed in 30.9s** (`375×812` mobile & `1280×720` desktop: live WS, Ask AI refusal, login/admin RBAC, reduced-motion SVG fallback, PWA manifest & SW) |
 | **Live Production WebSocket Replay** | `wss://krizbuzz-api-production.up.railway.app/ws?matchId=demo&since=56` | Verified `connected` → `seq 57 (replayed)` → `seq 58 (replayed)` → `replay_complete` → `seq 59 (live)` |
 | **Live Production Grounded Ask AI** | `POST /api/matches/demo/ask` | In-scope returned `CURRENT_SCORE` with `sourceSeq`; out-of-scope (`"Who will win the match tomorrow?"`) returned `refused: true` |
+| **World Live Cricket Unit Tests** | `pnpm --filter @krikbuzz/api test -- test/live-scores.test.ts` | **3 / 3 passed** (Men/Women & Test/ODI/T20/T20I classification, disabled fallback, filtering & caching) |
+| **Live Production World Live Scores** | `GET /api/live-scores` | `200` with `25` real matches (`9` T20, `16` ODI, `23` Men, `2` Women); 2nd request confirmed `cached: true, stale: false, hitsUsedToday: 1, hitsLimit: 100` |
+| **Live Multi-Viewport Responsiveness Audit** | Playwright Chrome across `320px`, `375px`, `768px`, `1024px`, `1280px` | **20 / 20 passed (`0px` horizontal overflow)** across `/`, `/matches/demo`, `/login`, and `/admin` |
+| **Live Dynamic Resize Test** | Playwright Chrome `1280×800 → 412×968 → 320×640` | **PASS (`0px` overflow, zero clipping)**; verified `canvas.style.width === "100%"` (`306px` on `/` and `338px` on `/matches/demo` at `412px`, `214px` on `/` at `320px`) |
 
 ### Useful Scripts
 
