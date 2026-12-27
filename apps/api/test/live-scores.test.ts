@@ -1,9 +1,41 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const fakeRedisStore = new Map<string, string>();
+const fakeRedis = {
+  status: 'ready',
+  get: vi.fn(async (key: string) => fakeRedisStore.get(key) ?? null),
+  set: vi.fn(async (key: string, val: string) => {
+    fakeRedisStore.set(key, val);
+    return 'OK';
+  }),
+  del: vi.fn(async (...keys: string[]) => {
+    let removed = 0;
+    for (const k of keys) {
+      if (fakeRedisStore.delete(k)) removed += 1;
+    }
+    return removed;
+  }),
+  ping: vi.fn(async () => 'PONG'),
+  quit: vi.fn(async () => 'OK'),
+  disconnect: vi.fn(),
+};
+
+vi.mock('../src/plugins/redis.js', () => ({
+  getRedis: () => fakeRedis,
+  getRedisPublisher: () => fakeRedis,
+  getRedisSubscriber: () => fakeRedis,
+  ensureConnected: async (client: unknown) => client,
+  getBullMqConnectionOptions: () => ({ host: '127.0.0.1', port: 6379, maxRetriesPerRequest: null }),
+  pingRedis: async () => true,
+  disconnectRedis: async () => undefined,
+}));
+
 import { buildApp } from '../src/app.js';
 import {
   clearLiveScoresCache,
   detectCategory,
   detectFormat,
+  detectInternational,
   setLiveScoresFetcher,
 } from '../src/services/live-scores.service.js';
 
@@ -11,11 +43,13 @@ describe('World live cricket scores service & /api/live-scores', () => {
   const originalKey = process.env.CRICKET_DATA_API_KEY;
 
   beforeEach(async () => {
+    fakeRedisStore.clear();
     setLiveScoresFetcher(null);
     await clearLiveScoresCache();
   });
 
   afterEach(async () => {
+    fakeRedisStore.clear();
     setLiveScoresFetcher(null);
     if (originalKey === undefined) {
       delete process.env.CRICKET_DATA_API_KEY;
@@ -25,17 +59,40 @@ describe('World live cricket scores service & /api/live-scores', () => {
     await clearLiveScoresCache();
   });
 
-  it('classifies Test/ODI/T20 formats and Men/Women categories accurately', () => {
+  it('classifies Test/ODI/T20 formats, Men/Women categories, and International scope', () => {
     expect(detectFormat('test', 'England vs India, 1st Test')).toBe('TEST');
     expect(detectFormat('odi', 'Australia Women vs India Women, 2nd ODI')).toBe('ODI');
     expect(detectFormat('t20', 'Mumbai Indians vs CSK')).toBe('T20');
     expect(detectFormat(undefined, 'South Africa Women T20I')).toBe('T20');
 
-    expect(detectCategory('Australia Women vs India Women, 2nd ODI', ['Australia W', 'India W'])).toBe(
-      'WOMEN',
-    );
+    expect(
+      detectCategory('Australia Women vs India Women, 2nd ODI', ['Australia W', 'India W']),
+    ).toBe('WOMEN');
     expect(detectCategory('Royal Challengers Bengaluru WPL', [])).toBe('WOMEN');
     expect(detectCategory('India vs Australia, 3rd Test', ['India', 'Australia'])).toBe('MEN');
+
+    expect(
+      detectInternational('India vs Australia — Border-Gavaskar Trophy', ['India', 'Australia']),
+    ).toBe(true);
+    expect(
+      detectInternational(
+        'Australia Women vs South Africa Women',
+        ['Australia Women', 'South Africa Women'],
+        'South Africa Women tour of Australia',
+      ),
+    ).toBe(true);
+    expect(
+      detectInternational('Gujarat vs Mumbai — Vijay Hazare Trophy Elite 2026-27', [
+        'Gujarat',
+        'Mumbai',
+      ]),
+    ).toBe(false);
+    expect(
+      detectInternational('Mumbai Indians vs Chennai Super Kings', [
+        'Mumbai Indians',
+        'Chennai Super Kings',
+      ]),
+    ).toBe(false);
   });
 
   it('returns enabled: false gracefully when CRICKET_DATA_API_KEY is unset', async () => {
@@ -52,10 +109,8 @@ describe('World live cricket scores service & /api/live-scores', () => {
     }
   });
 
-  it('normalizes live matches, filters by format/category/liveOnly, and caches safely', async () => {
+  it('fetches cricScore, ranks International first, includes Live/Upcoming/Result, and caches cleanly', async () => {
     process.env.CRICKET_DATA_API_KEY = 'test_key_only';
-    // Force env reload isn't automatic because getEnv caches; mock getEnv via vi.doMock is overkill.
-    // Instead test directly against service behavior when key is present or verify via module reset.
     vi.resetModules();
     const { buildApp: freshBuildApp } = await import('../src/app.js');
     const { setLiveScoresFetcher: setFetcher, clearLiveScoresCache: clearCache } = await import(
@@ -63,43 +118,61 @@ describe('World live cricket scores service & /api/live-scores', () => {
     );
 
     await clearCache();
-    let calls = 0;
-    setFetcher(async () => {
-      calls += 1;
+    let cricScoreCalls = 0;
+    setFetcher(async (_key, endpoint) => {
+      expect(endpoint).toBe('cricScore');
+      cricScoreCalls += 1;
       return {
         status: 'success',
-        info: { hitsToday: 4, hitsLimit: 100 },
+        info: { hitsToday: 8, hitsLimit: 100 },
         data: [
           {
-            id: 'm1',
-            name: 'India vs England, 2nd Test',
-            matchType: 'test',
-            status: 'Day 3: India lead by 142 runs',
-            venue: 'Lord’s, London',
-            dateTimeGMT: '2026-12-26T10:00:00',
-            teams: ['India', 'England'],
-            teamInfo: [
-              { name: 'India', shortname: 'IND', img: 'https://example.com/ind.png' },
-              { name: 'England', shortname: 'ENG', img: 'https://example.com/eng.png' },
-            ],
-            score: [
-              { inning: 'India Inning 1', r: 365, w: 10, o: 98.4 },
-              { inning: 'England Inning 1', r: 223, w: 10, o: 65.1 },
-            ],
-            matchStarted: true,
-            matchEnded: false,
+            id: 'dom-live',
+            matchType: 'odi',
+            ms: 'live',
+            t1: 'Gujarat [GUJ]',
+            t2: 'Mumbai [MUM]',
+            t1s: '188/4 (34)',
+            t2s: '',
+            status: 'Mumbai opt to bowl',
+            series: 'Vijay Hazare Trophy Elite 2026-27',
+            dateTimeGMT: '2026-12-27T03:30:00',
           },
           {
-            id: 'm2',
-            name: 'Australia Women vs South Africa Women, 1st T20I',
+            id: 'intl-live',
+            matchType: 'test',
+            ms: 'live',
+            t1: 'Australia [AUS]',
+            t2: 'India [IND]',
+            t1s: '310/10 (92) & 124/2 (31)',
+            t2s: '275/10 (84)',
+            status: 'Day 3: Australia lead by 159 runs',
+            series: 'India tour of Australia, 2026',
+            dateTimeGMT: '2026-12-26T23:30:00',
+          },
+          {
+            id: 'intl-up',
             matchType: 't20',
-            status: 'Australia Women won by 6 wickets',
-            venue: 'SCG, Sydney',
-            dateTimeGMT: '2026-12-25T08:00:00',
-            teams: ['Australia Women', 'South Africa Women'],
-            score: [{ inning: 'Australia Women Inning 1', r: 158, w: 4, o: 18.2 }],
-            matchStarted: true,
-            matchEnded: true,
+            ms: 'fixture',
+            t1: 'England Women [ENGW]',
+            t2: 'New Zealand Women [NZW]',
+            t1s: '',
+            t2s: '',
+            status: 'Match starts at Dec 28, 10:00 GMT',
+            series: 'New Zealand Women tour of England',
+            dateTimeGMT: '2026-12-28T10:00:00',
+          },
+          {
+            id: 'intl-res',
+            matchType: 'odi',
+            ms: 'result',
+            t1: 'South Africa [SA]',
+            t2: 'Pakistan [PAK]',
+            t1s: '280/7 (50)',
+            t2s: '284/5 (47.2)',
+            status: 'Pakistan won by 5 wickets',
+            series: 'Pakistan tour of South Africa',
+            dateTimeGMT: '2026-12-26T08:00:00',
           },
         ],
       };
@@ -109,30 +182,88 @@ describe('World live cricket scores service & /api/live-scores', () => {
     try {
       const allRes = await app.inject({ method: 'GET', url: '/api/live-scores' });
       expect(allRes.statusCode).toBe(200);
-      const allBody = allRes.json();
-      expect(allBody.enabled).toBe(true);
-      expect(allBody.hitsUsedToday).toBe(4);
-      expect(allBody.hitsLimit).toBe(100);
-      expect(allBody.matches).toHaveLength(2);
-      expect(allBody.matches[0].id).toBe('m1'); // Live first
+      const body = allRes.json();
+      expect(body.sourceEndpoint).toBe('cricScore');
+      expect(body.cached).toBe(false);
+      expect(body.matches).toHaveLength(4);
+      // Ranking: Live International -> Live Domestic -> Upcoming International -> Result International
+      expect(body.matches.map((m: { id: string }) => m.id)).toEqual([
+        'intl-live',
+        'dom-live',
+        'intl-up',
+        'intl-res',
+      ]);
+      // Multi-innings Test string parsed cleanly
+      expect(body.matches[0].scores).toHaveLength(3);
+      expect(body.matches[0].scores[0].rawText).toBe('310/10 (92)');
+
+      const upRes = await app.inject({ method: 'GET', url: '/api/live-scores?state=UPCOMING' });
+      expect(upRes.json().cached).toBe(true);
+      expect(upRes.json().matches.map((m: { id: string }) => m.id)).toEqual(['intl-up']);
+
+      const intlRes = await app.inject({
+        method: 'GET',
+        url: '/api/live-scores?scope=INTERNATIONAL',
+      });
+      expect(intlRes.json().matches).toHaveLength(3);
 
       const womenRes = await app.inject({
         method: 'GET',
-        url: '/api/live-scores?format=T20&category=WOMEN',
+        url: '/api/live-scores?category=WOMEN',
       });
-      expect(womenRes.statusCode).toBe(200);
-      expect(womenRes.json().matches).toHaveLength(1);
-      expect(womenRes.json().matches[0].id).toBe('m2');
+      expect(womenRes.json().matches.map((m: { id: string }) => m.id)).toEqual(['intl-up']);
 
-      const liveRes = await app.inject({
-        method: 'GET',
-        url: '/api/live-scores?liveOnly=true',
-      });
-      expect(liveRes.json().matches).toHaveLength(1);
-      expect(liveRes.json().matches[0].format).toBe('TEST');
+      // Verified: 4 HTTP requests triggered only 1 upstream API call thanks to Redis cache.
+      expect(cricScoreCalls).toBe(1);
+    } finally {
+      setFetcher(null);
+      await clearCache();
+      await app.close();
+    }
+  });
 
-      // Confirm Redis cache prevented duplicate upstream calls (if Redis available, calls === 1)
-      expect(calls).toBeGreaterThanOrEqual(1);
+  it('falls back gracefully to currentMatches when cricScore fails', async () => {
+    process.env.CRICKET_DATA_API_KEY = 'test_key_only';
+    vi.resetModules();
+    const { buildApp: freshBuildApp } = await import('../src/app.js');
+    const { setLiveScoresFetcher: setFetcher, clearLiveScoresCache: clearCache } = await import(
+      '../src/services/live-scores.service.js'
+    );
+
+    await clearCache();
+    setFetcher(async (_key, endpoint) => {
+      if (endpoint === 'cricScore') {
+        throw new Error('cricScore temporarily unavailable');
+      }
+      return {
+        status: 'success',
+        info: { hitsToday: 9, hitsLimit: 100 },
+        data: [
+          {
+            id: 'cm-1',
+            name: 'India vs England, 1st ODI',
+            matchType: 'odi',
+            status: 'India opt to bat',
+            venue: 'Wankhede Stadium, Mumbai',
+            dateTimeGMT: '2026-12-27T08:00:00',
+            teams: ['India', 'England'],
+            score: [{ inning: 'India Inning 1', r: 112, w: 2, o: 18.4 }],
+            matchStarted: true,
+            matchEnded: false,
+          },
+        ],
+      };
+    });
+
+    const app = await freshBuildApp();
+    try {
+      const res = await app.inject({ method: 'GET', url: '/api/live-scores' });
+      expect(res.statusCode).toBe(200);
+      const body = res.json();
+      expect(body.sourceEndpoint).toBe('currentMatches');
+      expect(body.matches).toHaveLength(1);
+      expect(body.matches[0].isInternational).toBe(true);
+      expect(body.matches[0].matchState).toBe('LIVE');
     } finally {
       setFetcher(null);
       await clearCache();
