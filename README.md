@@ -91,6 +91,7 @@ flowchart LR
 - **Shared Multi-Instance Rate Limiting:** Fan chat enforces **5 messages / 10 seconds** via a shared Redis Lua sliding-window script (`429`) and screens abuse through AI moderation (`422`) before saving or broadcasting.
 - **Server-Enforced RBAC:** Public signup always creates role `fan` (Argon2id password hashing + HS256 Bearer JWT). `POST /api/matches/:id/simulate` strictly enforces `admin` via server middleware.
 - **World Live Cricket (Additive, Redis-Cached):** Fetches real international and domestic Men & Women matches across **Test, ODI, and T20** from **CricketData.org** (`GET /api/live-scores`) alongside the uninterrupted `demo` simulator. Uses a shared Redis cache (`900s` fresh TTL, `24h` stale fallback) and single-flight request deduplication to stay safely within the `100 hits/day` free tier across all visitors.
+- **Clickable Real-Match Centres & Active Innings Ordering (Additive):** Every World Live Cricket card on `/` opens in the full Match Centre (`/matches/<id>`). `live-scores-sync.service.ts` lazily upserts clicked matches from the already-cached Redis `/v1/cricScore` snapshot into PostgreSQL (`isDemo: false`, zero extra API calls, `demo` untouched) so **Predict Over**, **Live Leaderboard**, **Live Fan Chat**, **Ask AI / Voice Ask**, **Enable Wicket Alerts**, and **Offline Scorecard** all work natively on real matches. For out-of-order `cricScore` responses, the sync selects the active chasing innings (`0 < overs < oversPerInnings`) in live limited-overs matches and the sole not-all-out innings (`wickets < 10`) in live Test matches so the hero scoreboard displays the team currently at the crease. Real matches show a `Match Summary & Innings` card and ground Ask AI answers in real score/status data + DB leaderboard while honestly refusing unavailable ball-by-ball player stats.
 
 ---
 
@@ -123,6 +124,7 @@ Built around the **"Ivory & Sapphire"** daylight broadcast theme—prioritizing 
 | **Bonus 2** | Installable PWA + IndexedDB offline scorecard clearly labeled *"Offline — Cached Scorecard (Not Live)"* | Complete |
 | **Bonus 3** | Voice "Ask the Match" (Web Speech API + speech synthesis, typed fallback, same grounded API) | Complete |
 | **Extension** | World Live Cricket (`GET /api/live-scores`): real Men & Women Test/ODI/T20 matches via CricketData.org, Redis-cached (`900s` TTL / `24h` stale), format/category/`Live only` filters, and Show top 6 / Show all toggle (runs alongside `demo`) | Complete |
+| **Extension** | Clickable real-match centres (`/matches/<id>`): lazy PostgreSQL sync (`isDemo: false`), active innings ordering (limited-overs chase & live Test not-all-out), `Match Summary & Innings` card, grounded Ask AI (with honest refusal for player stats), plus live Chat, Predictions, Leaderboard, Voice Ask, Push Alerts & Offline Scorecard | Complete |
 
 ---
 
@@ -149,6 +151,7 @@ Every required endpoint, method, payload, and WebSocket URL from the problem sta
 | Method & Path | Query Params | Response / Behavior |
 |---|---|---|
 | `GET /api/live-scores` | `format=ALL\|TEST\|ODI\|T20\|OTHER`, `category=ALL\|MEN\|WOMEN`, `liveOnly=true\|false` | `200 { enabled, provider, cached, stale, updatedAt, hitsUsedToday, hitsLimit, matches: [...] }` (gracefully returns `enabled: false` if `CRICKET_DATA_API_KEY` is unset) |
+| `GET /api/matches/:id` (additive field) | — | Returns existing match payload plus `externalMatch?: LiveScoreMatchDto \| null` for real CricketData.org matches synced lazily via `ensureMatchSynced` (`demo` unchanged) |
 
 ---
 
@@ -262,6 +265,8 @@ All metrics below are from **actual executed runs** (full breakdown in [docs/TES
 | **Live Production World Live Scores** | `GET /api/live-scores` | `200` with `25` real matches (`9` T20, `16` ODI, `23` Men, `2` Women); 2nd request confirmed `cached: true, stale: false, hitsUsedToday: 1, hitsLimit: 100` |
 | **Live Multi-Viewport Responsiveness Audit** | Playwright Chrome across `320px`, `375px`, `768px`, `1024px`, `1280px` | **20 / 20 passed (`0px` horizontal overflow)** across `/`, `/matches/demo`, `/login`, and `/admin` |
 | **Live Dynamic Resize Test** | Playwright Chrome `1280×800 → 412×968 → 320×640` | **PASS (`0px` overflow, zero clipping)**; verified `canvas.style.width === "100%"` (`306px` on `/` and `338px` on `/matches/demo` at `412px`, `214px` on `/` at `320px`) |
+| **Real Match Sync & Innings Ordering Tests** | `pnpm --filter @krikbuzz/api exec vitest run test/real-match-sync.test.ts` | **4 / 4 passed** (overs-to-legal-balls conversion, `demo` untouched, live limited-overs chase ordering, live Test sole not-all-out innings ordering) |
+| **Live Real Match Centre UI Verification** | Playwright Chrome (`verify-real-match-ui.mjs`, deploy `1f1bbfa4-2aed-4e1b-b524-d69949ad7d63` / `40b8178`) | **PASS (`MOBILE_OVERFLOW: 0`)**; verified clickable card `a[href="/matches/5a984dfc-39ac-4833-9d0b-5b080533c12e"]`, desktop & mobile hero displaying `AUS 233/4 (78.0 ov) vs NZ`, `Match Summary & Innings`, `Predict Over`, `Live Leaderboard`, and `Live Fan Chat` |
 
 ### Useful Scripts
 
