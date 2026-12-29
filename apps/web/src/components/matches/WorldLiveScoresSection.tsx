@@ -7,7 +7,8 @@ import type {
   LiveScoreState,
 } from '@krikbuzz/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Clock, Globe, MapPin } from 'lucide-react';
+import { ArrowRight, Clock, Globe, MapPin } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { EmptyState, ErrorState } from '@/components/common/StateViews';
 import { Badge } from '@/components/ui/badge';
@@ -56,88 +57,104 @@ function LiveScoreCard({ match }: { match: LiveScoreMatchDto }) {
   const startLabel = match.matchState === 'UPCOMING' ? formatStartTime(match.dateTimeGMT) : null;
 
   return (
-    <article className="is-card flex h-full w-full min-w-0 flex-col justify-between gap-4 overflow-hidden p-4 transition hover:border-primary/35 hover:shadow-lg sm:p-5">
-      <div className="min-w-0 space-y-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {match.matchState === 'LIVE' ? (
-            <Badge variant="danger" className="uppercase">
-              <span
-                className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-                aria-hidden="true"
-              />
-              Live
-            </Badge>
-          ) : match.matchState === 'RESULT' ? (
-            <Badge variant="outline" className="uppercase">
-              Result
-            </Badge>
-          ) : (
-            <Badge variant="secondary" className="uppercase">
-              Upcoming
-            </Badge>
-          )}
-          {match.isInternational ? (
-            <span className="rounded-full bg-sapphire px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
-              INTL
+    <Link
+      href={`/matches/${encodeURIComponent(match.id)}`}
+      className="group block h-full min-w-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <article className="is-card flex h-full w-full min-w-0 flex-col justify-between gap-4 overflow-hidden p-4 transition group-hover:border-primary/45 group-hover:shadow-lg sm:p-5">
+        <div className="min-w-0 space-y-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {match.matchState === 'LIVE' ? (
+              <Badge variant="danger" className="uppercase">
+                <span
+                  className="kb-live-dot h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                  aria-hidden="true"
+                />
+                Live
+              </Badge>
+            ) : match.matchState === 'RESULT' ? (
+              <Badge variant="outline" className="uppercase">
+                Result
+              </Badge>
+            ) : (
+              <Badge variant="secondary" className="uppercase">
+                Upcoming
+              </Badge>
+            )}
+            {match.isInternational ? (
+              <span className="rounded-full bg-sapphire px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                INTL
+              </span>
+            ) : null}
+            <span
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${formatBadgeTone(match.format)}`}
+            >
+              {match.format}
             </span>
-          ) : null}
-          <span
-            className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold uppercase ${formatBadgeTone(match.format)}`}
-          >
-            {match.format}
-          </span>
-          <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600">
-            {match.category}
-          </span>
+            <span className="rounded-full border border-slate-200 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-600">
+              {match.category}
+            </span>
+          </div>
+
+          <h3 className="break-words text-sm font-bold leading-snug text-sapphire transition-colors group-hover:text-primary sm:text-base">
+            {match.name}
+          </h3>
+
+          {match.scores.length > 0 ? (
+            <div className="min-w-0 space-y-1.5 overflow-hidden rounded-xl border border-slate-100 bg-slate-50/80 p-3">
+              {match.scores.map((s, idx) => (
+                <div
+                  key={`${match.id}-${idx}`}
+                  className="flex min-w-0 items-baseline justify-between gap-2 text-xs"
+                >
+                  <span className="min-w-0 flex-1 truncate font-medium text-slate-600">
+                    {s.inning}
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap font-mono text-sm font-extrabold text-sapphire tabular-nums">
+                    {s.rawText ? (
+                      s.rawText
+                    ) : (
+                      <>
+                        {s.runs}/{s.wickets}{' '}
+                        <span className="text-[11px] font-medium text-slate-400">
+                          ({s.overs} ov)
+                        </span>
+                      </>
+                    )}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs text-slate-500">
+              <p className="break-words font-medium text-slate-700">
+                {match.teams.length > 0 ? match.teams.join(' vs ') : 'Teams TBA'}
+              </p>
+              {startLabel ? (
+                <p className="mt-0.5 font-mono text-[11px] text-primary">Starts {startLabel}</p>
+              ) : null}
+            </div>
+          )}
         </div>
 
-        <h3 className="break-words text-sm font-bold leading-snug text-sapphire sm:text-base">
-          {match.name}
-        </h3>
-
-        {match.scores.length > 0 ? (
-          <div className="min-w-0 space-y-1.5 overflow-hidden rounded-xl border border-slate-100 bg-slate-50/80 p-3">
-            {match.scores.map((s, idx) => (
-              <div
-                key={`${match.id}-${idx}`}
-                className="flex min-w-0 items-baseline justify-between gap-2 text-xs"
-              >
-                <span className="min-w-0 flex-1 truncate font-medium text-slate-600">
-                  {s.inning}
-                </span>
-                <span className="shrink-0 whitespace-nowrap font-mono text-sm font-extrabold text-sapphire tabular-nums">
-                  {s.rawText ? (
-                    s.rawText
-                  ) : (
-                    <>
-                      {s.runs}/{s.wickets}{' '}
-                      <span className="text-[11px] font-medium text-slate-400">({s.overs} ov)</span>
-                    </>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-3 py-2.5 text-xs text-slate-500">
-            <p className="break-words font-medium text-slate-700">
-              {match.teams.length > 0 ? match.teams.join(' vs ') : 'Teams TBA'}
+        <div className="min-w-0 space-y-2 border-t border-slate-100 pt-3">
+          <p className="break-words text-xs font-semibold text-primary">{match.status}</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-400">
+              <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 truncate">{match.venue}</span>
             </p>
-            {startLabel ? (
-              <p className="mt-0.5 font-mono text-[11px] text-primary">Starts {startLabel}</p>
-            ) : null}
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-primary">
+              Open
+              <ArrowRight
+                className="h-3 w-3 transition group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </span>
           </div>
-        )}
-      </div>
-
-      <div className="min-w-0 space-y-1.5 border-t border-slate-100 pt-3">
-        <p className="break-words text-xs font-semibold text-primary">{match.status}</p>
-        <p className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-400">
-          <MapPin className="h-3 w-3 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 truncate">{match.venue}</span>
-        </p>
-      </div>
-    </article>
+        </div>
+      </article>
+    </Link>
   );
 }
 

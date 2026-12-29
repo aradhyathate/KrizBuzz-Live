@@ -5,6 +5,7 @@ import { getLLMProvider, type AskIntent, type LLMProvider } from '../ai/index.js
 import { askIntentSchema } from '../ai/provider.js';
 import { computeRequiredRunRate, computeRunRate, formatOvers } from '../domain/cricket.js';
 import { AppError } from '../lib/errors.js';
+import { getLiveScoreMatchById } from './live-scores-sync.service.js';
 
 const REFUSAL_MESSAGE =
   "I can only answer questions using this match's stored live data (score, top scorer, top bowler, run rate, boundaries, extras, overs, recent balls, predictions, or innings summary). I can't answer that question.";
@@ -50,6 +51,78 @@ export function createAskService(prisma: PrismaClient, deps?: { provider?: LLMPr
         matchId_cycle_inningsNumber: { matchId: match.id, cycle, inningsNumber },
       },
     });
+
+    // Real external matches (CricketData.org free tier) have innings/status summaries rather than ball rows.
+    if (!match.isDemo && match.currentSeq === 0) {
+      const external = await getLiveScoreMatchById(match.id);
+      if (external) {
+        const scoresSummary =
+          external.scores.length > 0
+            ? external.scores
+                .map((s) => `${s.inning}: ${s.rawText ?? `${s.runs}/${s.wickets} (${s.overs} ov)`}`)
+                .join(' · ')
+            : 'No innings scores recorded yet.';
+
+        let extAnswer = REFUSAL_MESSAGE;
+        let extRefused = false;
+        if (intent.intent === 'OUT_OF_SCOPE') {
+          extRefused = true;
+          extAnswer = REFUSAL_MESSAGE;
+        } else if (
+          intent.intent === 'CURRENT_SCORE' ||
+          intent.intent === 'RUN_RATE' ||
+          intent.intent === 'INNINGS_SUMMARY'
+        ) {
+          const crrNote =
+            intent.intent === 'RUN_RATE' && activeInnings
+              ? ` Current run rate is ${computeRunRate(activeInnings.runs, activeInnings.legalBalls)}.`
+              : '';
+          extAnswer = `${external.name} (${external.format}, ${external.category}). ${scoresSummary} Status: ${external.status}.${crrNote}`;
+          factsUsed = {
+            source: 'cricketdata',
+            scores: external.scores,
+            status: external.status,
+            format: external.format,
+            category: external.category,
+          };
+        } else if (intent.intent === 'PREDICTION_STATS') {
+          const top = await prisma.leaderboardEntry.findFirst({
+            where: { matchId: match.id, cycle },
+            orderBy: [{ totalPoints: 'desc' }, { exactHits: 'desc' }, { updatedAt: 'asc' }],
+            include: { user: { select: { name: true } } },
+          });
+          extAnswer = top
+            ? `${top.user.name} leads the prediction leaderboard with ${top.totalPoints} points (${top.exactHits} exact, ${top.adjacentHits} adjacent).`
+            : 'No predictions have been scored on the leaderboard for this match yet.';
+        } else {
+          extRefused = true;
+          extAnswer = `Live ball-by-ball and individual player stats aren't provided by the free CricketData.org feed for this match. Current match snapshot: ${scoresSummary} Status: ${external.status}.`;
+        }
+
+        await prisma.aiInteractionLog.create({
+          data: {
+            matchId: match.id,
+            userId: params.userId ?? null,
+            question: params.question,
+            answer: extAnswer,
+            grounded: true,
+            refused: extRefused,
+            provider: provider.name,
+            model: provider.model,
+            latencyMs: Date.now() - startedAt,
+            factsUsed: factsUsed as object,
+          },
+        });
+
+        return {
+          answer: extAnswer,
+          grounded: true,
+          refused: extRefused,
+          intent: intent.intent,
+          sourceSeq: match.currentSeq,
+        };
+      }
+    }
 
     switch (intent.intent) {
       case 'OUT_OF_SCOPE': {

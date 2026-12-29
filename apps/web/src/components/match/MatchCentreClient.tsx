@@ -1,6 +1,8 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft, CalendarClock, Info } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { AskMatchPanel } from '@/components/ask/AskMatchPanel';
 import { ChatPanel } from '@/components/chat/ChatPanel';
@@ -11,6 +13,8 @@ import { PredictionPanel } from '@/components/predictions/PredictionPanel';
 import { OfflineScoreBanner } from '@/components/pwa/OfflineScoreBanner';
 import { PushToggle } from '@/components/pwa/PushToggle';
 import { ScoreboardHero } from '@/components/scoreboard/ScoreboardHero';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useMatchSocket } from '@/hooks/useMatchSocket';
 import { useOfflineScore } from '@/hooks/useOfflineScore';
@@ -32,6 +36,7 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
   const matchQuery = useQuery({
     queryKey: queryKeys.matches.detail(matchId),
     queryFn: () => krikApi.getMatch(matchId),
+    refetchInterval: (q) => (q.state.data?.match.isDemo === false ? 60_000 : false),
   });
 
   const recentSince = matchQuery.data?.match.currentSeq
@@ -118,6 +123,7 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
   }
 
   const match = matchQuery.data.match;
+  const externalMatch = matchQuery.data.externalMatch ?? null;
   const activeScorecard = socket.scorecard ?? match.scorecard;
   const activeInnings: 1 | 2 = activeScorecard?.inningsNumber ?? match.currentInnings;
   const activeOver = activeScorecard ? Math.floor(activeScorecard.legalBalls / 6) + 1 : 1;
@@ -129,13 +135,38 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
       ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
-          <span
-            className={`h-2 w-2 rounded-full ${offline.isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}
-            aria-hidden="true"
-          />
-          {offline.isOnline ? 'Connected to live match centre' : 'Showing cached snapshot'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition hover:border-primary/40 hover:text-primary"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            Fixtures
+          </Link>
+          {externalMatch ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {externalMatch.isInternational ? (
+                <span className="rounded-full bg-sapphire px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-white">
+                  INTL
+                </span>
+              ) : null}
+              <Badge variant="outline" className="font-mono text-[10px] uppercase">
+                {externalMatch.format}
+              </Badge>
+              <Badge variant="outline" className="font-mono text-[10px] uppercase">
+                {externalMatch.category}
+              </Badge>
+            </div>
+          ) : (
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-500">
+              <span
+                className={`h-2 w-2 rounded-full ${offline.isOnline ? 'bg-emerald-500' : 'bg-amber-500'}`}
+                aria-hidden="true"
+              />
+              {offline.isOnline ? 'Connected to live match centre' : 'Showing cached snapshot'}
+            </span>
+          )}
+        </div>
         <PushToggle matchId={matchId} />
       </div>
 
@@ -192,11 +223,71 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
             tab === 'feed' ? 'block' : 'hidden md:block'
           }`}
         >
-          <BallFeed
-            balls={socket.balls}
-            commentaryMap={socket.commentaryMap}
-            summaries={allSummaries}
-          />
+          {!match.isDemo && externalMatch ? (
+            <Card>
+              <CardHeader className="border-b border-slate-100 pb-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle>Match Summary &amp; Innings</CardTitle>
+                  <Badge variant="secondary" className="font-mono text-[10px] uppercase">
+                    CricketData.org
+                  </Badge>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4 pt-4">
+                <div className="rounded-xl border border-blue-100 bg-blue-50/70 px-3.5 py-2.5 text-xs font-semibold text-sapphire">
+                  {externalMatch.status}
+                </div>
+
+                {externalMatch.scores.length > 0 ? (
+                  <div className="space-y-2">
+                    {externalMatch.scores.map((s, idx) => (
+                      <div
+                        key={`${externalMatch.id}-inn-${idx}`}
+                        className="flex items-baseline justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5"
+                      >
+                        <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700 sm:text-sm">
+                          {s.inning}
+                        </span>
+                        <span className="shrink-0 font-mono text-sm font-extrabold text-sapphire tabular-nums sm:text-base">
+                          {s.rawText ?? `${s.runs}/${s.wickets} (${s.overs} ov)`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : externalMatch.dateTimeGMT ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-600">
+                    <CalendarClock className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <span>
+                      Scheduled start:{' '}
+                      <strong>
+                        {new Date(
+                          /Z|[+-]\d{2}:\d{2}$/.test(externalMatch.dateTimeGMT)
+                            ? externalMatch.dateTimeGMT
+                            : `${externalMatch.dateTimeGMT}Z`,
+                        ).toLocaleString()}
+                      </strong>
+                    </span>
+                  </div>
+                ) : null}
+
+                <div className="flex items-start gap-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-500">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  <span>
+                    Real international &amp; domestic matches stream live innings summaries from
+                    CricketData.org (free tier does not include sub-3s ball-by-ball commentary).
+                    Fan Chat, Over Predictions, Leaderboard, Ask AI, Voice Ask, Wicket Alerts, and
+                    Offline Scorecard are all active for this match.
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <BallFeed
+              balls={socket.balls}
+              commentaryMap={socket.commentaryMap}
+              summaries={allSummaries}
+            />
+          )}
         </div>
 
         <div

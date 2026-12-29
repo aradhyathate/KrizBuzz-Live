@@ -4,6 +4,7 @@ import type {
   BallsResponse,
   ChatMessageDto,
   LeaderboardResponse,
+  LiveScoreMatchDto,
   LiveScoresResponse,
   MatchesResponse,
   MatchSummaryDto,
@@ -86,6 +87,7 @@ export interface MatchDetailResponse {
     currentLegalBall: number;
     tossSummary: string | null;
   };
+  externalMatch?: LiveScoreMatchDto | null;
 }
 
 export interface InningsSummaryItem {

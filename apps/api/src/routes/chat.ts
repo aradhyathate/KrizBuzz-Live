@@ -4,15 +4,18 @@ import { getPrisma } from '../db/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { requireAuth } from '../plugins/auth.js';
 import { createChatService } from '../services/chat.service.js';
+import { ensureMatchSynced } from '../services/live-scores-sync.service.js';
 
 export const chatRoutes: FastifyPluginAsync = async (app) => {
-  const chatService = createChatService(getPrisma());
+  const prisma = getPrisma();
+  const chatService = createChatService(prisma);
 
   // Required contract: POST /api/matches/:id/chat { text } (422 blocked, 429 rate limit)
   app.post<{ Params: { id: string } }>(
     '/api/matches/:id/chat',
     { preHandler: [requireAuth] },
     async (request, reply) => {
+      await ensureMatchSynced(prisma, request.params.id);
       const body = chatRequestSchema.parse(request.body);
       try {
         const result = await chatService.postMessage({
@@ -34,6 +37,7 @@ export const chatRoutes: FastifyPluginAsync = async (app) => {
 
   // Supporting endpoint: chat history hydration
   app.get<{ Params: { id: string } }>('/api/matches/:id/chat', async (request, reply) => {
+    await ensureMatchSynced(prisma, request.params.id);
     const query = chatHistoryQuerySchema.parse(request.query);
     const messages = await chatService.getHistory(request.params.id, query.limit, query.before);
     return reply.code(200).send({ messages });

@@ -4,6 +4,7 @@ import { getPrisma } from '../db/prisma.js';
 import { AppError } from '../lib/errors.js';
 import { createMatchRepository } from '../repositories/match.repository.js';
 import { createReplayService } from '../services/replay.service.js';
+import { ensureMatchSynced } from '../services/live-scores-sync.service.js';
 import { toScorecardDto } from '../services/scoring-engine.service.js';
 
 export const matchesRoutes: FastifyPluginAsync = async (app) => {
@@ -42,9 +43,9 @@ export const matchesRoutes: FastifyPluginAsync = async (app) => {
     return reply.code(200).send({ matches });
   });
 
-  // Supporting endpoint: GET /api/matches/:id
+  // Supporting endpoint: GET /api/matches/:id (lazily syncs real CricketData.org matches)
   app.get<{ Params: { id: string } }>('/api/matches/:id', async (request, reply) => {
-    const match = await matchRepo.findById(request.params.id);
+    const { match, externalMatch } = await ensureMatchSynced(prisma, request.params.id);
     if (!match) {
       throw new AppError(404, 'MATCH_NOT_FOUND', `Match "${request.params.id}" was not found.`);
     }
@@ -75,13 +76,14 @@ export const matchesRoutes: FastifyPluginAsync = async (app) => {
         tossSummary: match.tossSummary,
         scorecard: activeInnings ? toScorecardDto(activeInnings, match.oversPerInnings) : null,
       },
+      externalMatch,
     });
   });
 
   // Required contract: GET /api/matches/:id/balls?since=<seq> -> { "balls": [...] }
   app.get<{ Params: { id: string } }>('/api/matches/:id/balls', async (request, reply) => {
     const matchId = request.params.id;
-    const match = await prisma.match.findUnique({ where: { id: matchId }, select: { id: true } });
+    const { match } = await ensureMatchSynced(prisma, matchId);
     if (!match) {
       throw new AppError(404, 'MATCH_NOT_FOUND', `Match "${matchId}" was not found.`);
     }

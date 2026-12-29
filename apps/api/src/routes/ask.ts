@@ -6,6 +6,7 @@ import { extractBearerToken } from '../plugins/auth.js';
 import { verifyAccessToken } from '../lib/jwt.js';
 import { createSummaryRepository } from '../repositories/summary.repository.js';
 import { createAskService } from '../services/ask.service.js';
+import { ensureMatchSynced } from '../services/live-scores-sync.service.js';
 
 export const askRoutes: FastifyPluginAsync = async (app) => {
   const prisma = getPrisma();
@@ -14,6 +15,7 @@ export const askRoutes: FastifyPluginAsync = async (app) => {
 
   // Required contract: POST /api/matches/:id/ask { question } -> { "answer": "..." }
   app.post<{ Params: { id: string } }>('/api/matches/:id/ask', async (request, reply) => {
+    await ensureMatchSynced(prisma, request.params.id);
     const body = askRequestSchema.parse(request.body);
 
     // Optional auth user capture for audit logging (Ask works for incognito/public fans too)
@@ -39,10 +41,7 @@ export const askRoutes: FastifyPluginAsync = async (app) => {
 
   // Supporting endpoint: G2 persisted innings summaries (3 highlights each)
   app.get<{ Params: { id: string } }>('/api/matches/:id/summaries', async (request, reply) => {
-    const match = await prisma.match.findUnique({
-      where: { id: request.params.id },
-      select: { id: true, currentCycle: true },
-    });
+    const { match } = await ensureMatchSynced(prisma, request.params.id);
     if (!match) {
       throw new AppError(404, 'MATCH_NOT_FOUND', `Match "${request.params.id}" was not found.`);
     }
