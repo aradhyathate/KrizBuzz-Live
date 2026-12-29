@@ -107,4 +107,54 @@ describe('Real match lazy DB sync', () => {
     expect(upsertInnings.mock.calls[1]![0].create.legalBalls).toBe(71);
     expect(upsertMatch.mock.calls[0]![0].create.battingTeam).toBe('INDW');
   });
+
+  it('orders the sole not-all-out innings as active in a live Test match', async () => {
+    process.env.CRICKET_DATA_API_KEY = 'test_key';
+    vi.resetModules();
+    const { setLiveScoresFetcher: setFetcher } = await import(
+      '../src/services/live-scores.service.js'
+    );
+    const { ensureMatchSynced: syncMatch } = await import(
+      '../src/services/live-scores-sync.service.js'
+    );
+
+    setFetcher(async () => ({
+      status: 'success',
+      data: [
+        {
+          id: 'real-test-1',
+          matchType: 'test',
+          ms: 'live',
+          t1: 'Australia [AUS]',
+          t2: 'New Zealand [NZ]',
+          t1s: '233/4 (78)',
+          t2s: '374/10 (145.2)',
+          status: 'Day 4: Stumps - Australia lead by 87 runs',
+          series: 'New Zealand tour of Australia, 2026-27',
+          dateTimeGMT: '2026-12-26T00:00:00',
+        },
+      ],
+    }));
+
+    const upsertMatch = vi.fn(async ({ create }: { create: Record<string, unknown> }) => ({
+      ...create,
+    }));
+    const upsertInnings = vi.fn(async ({ create }: { create: Record<string, unknown> }) => ({
+      ...create,
+    }));
+    const fakePrisma = {
+      match: {
+        findUnique: vi.fn(async () => null),
+        upsert: upsertMatch,
+      },
+      innings: { upsert: upsertInnings },
+    };
+
+    const result = await syncMatch(fakePrisma as never, 'real-test-1');
+    expect(result.externalMatch?.id).toBe('real-test-1');
+    expect(upsertMatch.mock.calls[0]![0].create.battingTeam).toBe('AUS');
+    expect(upsertInnings.mock.calls[0]![0].create.battingTeam).toBe('NZ');
+    expect(upsertInnings.mock.calls[1]![0].create.battingTeam).toBe('AUS');
+    expect(upsertInnings.mock.calls[1]![0].create.runs).toBe(233);
+  });
 });

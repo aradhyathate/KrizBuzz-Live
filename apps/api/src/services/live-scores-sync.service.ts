@@ -71,12 +71,24 @@ export async function ensureMatchSynced(
   const status = toPrismaMatchStatus(external.matchState);
 
   const scoreCount = external.scores.length;
-  // Prefer the in-progress innings (e.g. chasing team with overs < oversPerInnings),
-  // since CricketData.org cricScore does not always order innings chronologically.
-  const inProgressIndex =
-    external.matchState === 'LIVE' && external.format !== 'TEST'
-      ? external.scores.findIndex((s) => s.overs > 0 && s.overs < oversPerInnings)
-      : -1;
+  // Prefer the in-progress innings (chasing team with overs < oversPerInnings in limited overs,
+  // or the sole not-all-out innings in a Test), since CricketData.org cricScore does not always
+  // order innings chronologically.
+  let inProgressIndex = -1;
+  if (external.matchState === 'LIVE') {
+    if (external.format === 'TEST' && scoreCount >= 2) {
+      const notAllOut = external.scores
+        .map((s, idx) => ({ s, idx }))
+        .filter(({ s }) => s.wickets < 10);
+      if (notAllOut.length === 1) {
+        inProgressIndex = notAllOut[0]!.idx;
+      }
+    } else if (external.format !== 'TEST') {
+      inProgressIndex = external.scores.findIndex(
+        (s) => s.overs > 0 && s.overs < oversPerInnings,
+      );
+    }
+  }
   const activeIdx =
     inProgressIndex >= 0 ? inProgressIndex : scoreCount >= 2 ? scoreCount - 1 : 0;
   const currentInnings: 1 | 2 = scoreCount >= 2 ? 2 : 1;
