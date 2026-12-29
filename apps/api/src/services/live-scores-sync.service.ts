@@ -71,19 +71,24 @@ export async function ensureMatchSynced(
   const status = toPrismaMatchStatus(external.matchState);
 
   const scoreCount = external.scores.length;
+  // Prefer the in-progress innings (e.g. chasing team with overs < oversPerInnings),
+  // since CricketData.org cricScore does not always order innings chronologically.
+  const inProgressIndex =
+    external.matchState === 'LIVE' && external.format !== 'TEST'
+      ? external.scores.findIndex((s) => s.overs > 0 && s.overs < oversPerInnings)
+      : -1;
+  const activeIdx =
+    inProgressIndex >= 0 ? inProgressIndex : scoreCount >= 2 ? scoreCount - 1 : 0;
   const currentInnings: 1 | 2 = scoreCount >= 2 ? 2 : 1;
-  const primaryScore = external.scores[currentInnings - 1] ?? external.scores[0] ?? null;
+  const primaryScore = external.scores[activeIdx] ?? external.scores[0] ?? null;
   const battingLegalBalls = primaryScore ? oversFloatToLegalBalls(primaryScore.overs) : 0;
   const currentOver = Math.max(1, Math.floor(battingLegalBalls / 6) + 1);
 
-  const battingShort =
-    currentInnings === 1
-      ? primaryScore && primaryScore.inning.toLowerCase().includes(teamB.toLowerCase())
-        ? shortB
-        : shortA
-      : primaryScore && primaryScore.inning.toLowerCase().includes(teamA.toLowerCase())
-        ? shortA
-        : shortB;
+  const primaryIsTeamB =
+    primaryScore &&
+    primaryScore.inning.toLowerCase().includes(teamB.toLowerCase()) &&
+    !primaryScore.inning.toLowerCase().includes(teamA.toLowerCase());
+  const battingShort = primaryIsTeamB ? shortB : shortA;
   const bowlingShort = battingShort === shortA ? shortB : shortA;
 
   const saved = await prisma.match.upsert({
@@ -126,15 +131,23 @@ export async function ensureMatchSynced(
     },
   });
 
-  // Upsert up to 2 innings snapshots so scorecard, CRR, Ask AI, and offline cache stay real.
-  for (let i = 0; i < Math.min(2, external.scores.length); i += 1) {
-    const s = external.scores[i]!;
+  // Upsert up to 2 innings snapshots — put the active chasing innings last (inningsNumber: 2)
+  // so the hero scoreboard always shows the live team at the crease.
+  const orderedScores =
+    external.scores.length >= 2 && activeIdx === 0
+      ? [external.scores[1]!, external.scores[0]!]
+      : external.scores.slice(0, 2);
+
+  for (let i = 0; i < Math.min(2, orderedScores.length); i += 1) {
+    const s = orderedScores[i]!;
     const innNum = i + 1;
-    const isTeamB = s.inning.toLowerCase().includes(teamB.toLowerCase()) && !s.inning.toLowerCase().includes(teamA.toLowerCase());
+    const isTeamB =
+      s.inning.toLowerCase().includes(teamB.toLowerCase()) &&
+      !s.inning.toLowerCase().includes(teamA.toLowerCase());
     const innBat = isTeamB ? shortB : shortA;
     const innBowl = innBat === shortA ? shortB : shortA;
     const innStatus =
-      external.matchState === 'RESULT' || (innNum === 1 && external.scores.length >= 2)
+      external.matchState === 'RESULT' || (innNum === 1 && orderedScores.length >= 2)
         ? 'COMPLETED'
         : 'IN_PROGRESS';
 

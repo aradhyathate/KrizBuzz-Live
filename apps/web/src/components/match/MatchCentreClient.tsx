@@ -184,6 +184,7 @@ export function MatchCentreClient({ matchId }: { matchId: string }) {
         cycle={socket.cycle ?? match.currentCycle}
         wsStatus={socket.status}
         onReconnect={socket.reconnectNow}
+        emptyStripLabel={externalMatch ? externalMatch.status : undefined}
       />
 
       {/* Crisp floating mobile pill tab switcher (< 768px) */}

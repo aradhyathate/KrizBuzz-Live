@@ -34,6 +34,7 @@ export function ScoreboardHero({
   cycle,
   wsStatus,
   onReconnect,
+  emptyStripLabel = 'Waiting for first delivery…',
 }: {
   title: string;
   venue: string;
@@ -48,6 +49,7 @@ export function ScoreboardHero({
   cycle: number | null;
   wsStatus: ConnectionState;
   onReconnect: () => void;
+  emptyStripLabel?: string;
 }) {
   const heroRef = useRef<HTMLElement | null>(null);
   const scoreRef = useRef<HTMLSpanElement | null>(null);
@@ -219,7 +221,7 @@ export function ScoreboardHero({
 
           <div className="flex flex-wrap items-center gap-1.5" aria-label="Recent deliveries">
             {overStrip.length === 0 ? (
-              <span className="text-xs text-blue-200/75">Waiting for first delivery…</span>
+              <span className="text-xs text-blue-200/80">{emptyStripLabel}</span>
             ) : (
               overStrip.map((ball) => (
                 <span

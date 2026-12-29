@@ -102,7 +102,9 @@ describe('Real match lazy DB sync', () => {
     expect(upsertMatch.mock.calls[0]![0].create.isDemo).toBe(false);
     expect(upsertMatch.mock.calls[0]![0].create.status).toBe('LIVE');
     expect(upsertInnings).toHaveBeenCalledTimes(2);
-    expect(upsertInnings.mock.calls[0]![0].create.legalBalls).toBe(71);
-    expect(upsertInnings.mock.calls[1]![0].create.legalBalls).toBe(120);
+    // Completed 1st innings (SA Women 20 ov) stored as innings 1, live chase (IND Women 11.5 ov) as innings 2
+    expect(upsertInnings.mock.calls[0]![0].create.legalBalls).toBe(120);
+    expect(upsertInnings.mock.calls[1]![0].create.legalBalls).toBe(71);
+    expect(upsertMatch.mock.calls[0]![0].create.battingTeam).toBe('INDW');
   });
 });
